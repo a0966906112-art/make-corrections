@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>訂正追蹤表與魚缸獎勵系統</title>
+<style>
+:root{--glass:.22;--ink:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;background:#052a4d}
+button{font-family:inherit;cursor:pointer}
+
+/* ===== 全版魚缸 ===== */
+#aquarium{position:fixed;inset:0;z-index:0;overflow:hidden;
+  background:radial-gradient(ellipse 70% 45% at 28% -8%,rgba(255,255,225,.75),rgba(255,255,225,0) 70%),
+    linear-gradient(to bottom,#9af0ee 0%,#47d0de 26%,#22a9d6 62%,#1685bd 100%)}
+#aquarium::before{z-index:1;content:"";position:absolute;inset:-20% -10% 30% -10%;
+  background:repeating-linear-gradient(100deg,rgba(255,255,255,.0) 0 90px,rgba(255,255,255,.17) 130px,rgba(255,255,255,0) 200px);
+  transform-origin:top;animation:rays 14s ease-in-out infinite alternate;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 10%,transparent 95%);mask-image:linear-gradient(to bottom,#000 10%,transparent 95%)}
+@keyframes rays{from{transform:skewX(-8deg) translateX(-3%)}to{transform:skewX(8deg) translateX(3%)}}
+#bgImg,#decor,#fxBack,#fxFront{position:absolute;inset:0;pointer-events:none}
+#bgImg{background:center/cover no-repeat;z-index:0}
+#decor{z-index:0}
+#fxBack{z-index:1;overflow:hidden}
+#fxFront{z-index:3;overflow:hidden}
+#aquarium.custom #decor{display:none}
+#aquarium.custom::before{opacity:.55}
+.sil{position:absolute;left:0;top:0;will-change:transform}
+.sil .m{position:absolute;animation:silbob ease-in-out infinite alternate}
+.sil img{display:block;image-rendering:auto;filter:brightness(0) blur(var(--bl,1.5px))}
+@keyframes silbob{from{translate:0 -6px}to{translate:0 6px}}
+.mote{position:absolute;border-radius:50%;background:#fff;animation:drift var(--d) ease-in-out infinite alternate,twinkle var(--t) ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(var(--dx),var(--dy))}}
+@keyframes twinkle{from{opacity:.1}to{opacity:.65}}
+.bub{position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);
+  background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.9) 0 12%,rgba(255,255,255,.18) 40%,rgba(255,255,255,.05) 75%);
+  box-shadow:inset -2px -2px 4px rgba(255,255,255,.25);will-change:transform}
+#aquarium.nofx .sil,#aquarium.nofx .mote,#aquarium.nofx .bub{display:none}
+.sand{position:absolute;left:0;right:0;bottom:0;height:96px;border-radius:50% 50% 0 0/26px 26px 0 0;
+  background:radial-gradient(rgba(255,255,255,.55) 1.5px,transparent 2px) 0 0/22px 22px,
+    radial-gradient(rgba(176,134,70,.22) 1.5px,transparent 2px) 11px 11px/22px 22px,
+    linear-gradient(#fbf0c8,#ead49a)}
+.reef{position:absolute;bottom:0;pointer-events:none;transform-origin:bottom center}
+.reef.back{filter:saturate(.75) brightness(1.12);opacity:.8}
+.reef svg{display:block;overflow:visible;animation:sway 5s ease-in-out infinite alternate;transform-origin:bottom center}
+.weed{position:absolute;bottom:60px;border-radius:12px 12px 2px 2px;transform-origin:bottom center;animation:sway 3s ease-in-out infinite alternate;opacity:.85}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.bubble{position:absolute;bottom:-20px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-110vh) translateX(20px)}}
+.fish{z-index:2;position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.fish img{display:block;image-rendering:pixelated;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.fish.epic img{filter:drop-shadow(0 0 6px #F2CF5B)}
+.fish.legend img{filter:drop-shadow(0 0 9px #F2808F)}
+
+/* ===== 左側訂正表（透明疊在魚缸上） ===== */
+.left-panel{position:fixed;left:0;top:0;bottom:0;width:min(640px,58vw);z-index:5;overflow-y:auto;padding:18px;
+  transition:transform .3s ease;scrollbar-width:thin}
+.left-panel.off{transform:translateX(-102%)}
+h1{margin:0 0 12px;text-align:center;font-size:28px;color:#fff;text-shadow:0 2px 3px rgba(0,60,100,.7),0 0 10px rgba(0,60,100,.5)}
+#mainContainer{display:grid;gap:12px}
+.section{background:rgba(255,255,255,var(--glass));border:2px solid rgba(255,255,255,.45);border-radius:14px;padding:12px;user-select:none;box-shadow:0 4px 14px rgba(0,30,60,.18)}
+.section.dragging{opacity:.5;border-style:dashed}
+.info{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:nowrap}
+.date-label{font-size:17px;color:#fff;text-shadow:0 1px 3px rgba(0,60,100,.85),0 0 6px rgba(0,60,100,.6);min-width:42px;font-weight:bold}
+.title{font-size:24px;font-weight:bold;padding:0 10px;border-radius:8px;background:rgba(255,255,255,.78);cursor:text;flex:1 1 60px;min-width:60px;white-space:nowrap;overflow:hidden;user-select:text}
+.countdown-container{gap:5px;font-size:12px;white-space:nowrap;font-weight:bold;background:rgba(255,243,205,.9);border:2px solid #ffeeba;color:#856404;padding:2px 6px;border-radius:6px;display:flex;align-items:center;gap:4px}
+.countdown-container.expired{background:rgba(248,215,218,.92);border-color:#f5c6cb;color:#721c24}
+.countdown-time{font-size:13px}
+.countdown-btn{font-size:12px;padding:2px 6px;background:#ffc107;border:none;border-radius:4px;color:#333;font-weight:bold}
+.complete-action-btn{font-size:12px;padding:2px 8px;background:#dcdde1;border:none;border-radius:4px;color:#718093;cursor:not-allowed;font-weight:bold}
+.complete-action-btn.unlocked{background:#e84118;color:#fff;cursor:pointer;animation:pulse 1.5s infinite}
+.complete-action-btn.completed-state{background:#2ed573;color:#fff;cursor:default}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.batch-btn,.remove-btn{font-size:12px;padding:3px 7px;white-space:nowrap;color:#fff;border:none;border-radius:6px}
+.batch-btn{background:rgba(70,80,95,.85)}.remove-btn{background:rgba(231,76,60,.92)}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.cell{aspect-ratio:1/1;font-size:clamp(13px,2vw,26px);display:flex;align-items:center;justify-content:center;border:3px solid #bbb;border-radius:10px;background:rgba(255,255,255,.62);color:#000;cursor:pointer;font-weight:bold;transition:all .15s}
+.cell.selected{color:#fff}
+.actions{text-align:center;margin-top:14px}
+.actions button{padding:9px 16px;margin:4px;border:none;border-radius:8px;background:rgba(30,40,55,.8);color:#fff;font-size:15px}
+.actions button:hover{background:rgba(10,15,25,.9)}
+.timestamp-global{display:table;margin:8px auto 0;font-size:13px;color:#fff;background:rgba(5,50,85,.5);padding:3px 12px;border-radius:99px}
+#output{margin:12px 0 30px;font-size:15px;white-space:pre-wrap;background:rgba(255,255,255,.78);padding:12px;border-radius:10px;display:none}
+
+/* ===== 右上角工具列 ===== */
+.toolbar{position:fixed;top:12px;right:12px;z-index:8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;
+  background:rgba(5,40,75,.45);padding:8px 10px;border-radius:12px;color:#fff;font-size:14px}
+.toolbar button{border:none;border-radius:8px;padding:7px 12px;background:rgba(255,255,255,.9);color:#16303d;font-weight:bold;font-size:14px}
+.toolbar input[type=range]{width:90px;vertical-align:middle}
+#fishCount{font-weight:bold}
+
+/* ===== 彈出視窗 ===== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;justify-content:center;align-items:center;z-index:1000;padding:14px}
+.box{background:#fff;color:#2f3542;border-radius:16px;padding:24px;max-width:460px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,.35);animation:pop .25s ease;text-align:center;max-height:92vh;overflow:auto}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.box h2{margin:0 0 8px;color:#e84118}
+.gift-icon{font-size:80px;cursor:pointer;animation:bob 1s infinite alternate;margin:10px 0;display:inline-block}
+@keyframes bob{to{transform:translateY(-12px)}}
+.btn{padding:8px 16px;background:#1e90ff;color:#fff;border:none;border-radius:8px;font-size:15px}
+.btn.gray{background:#8a94a6}.btn.red{background:#e84118}
+.dlg-btns{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.won-pic{display:flex;justify-content:center;align-items:center;min-height:130px;background:linear-gradient(#2a9bd0,#0b4a80);border-radius:12px;margin:8px 0}
+.won-pic img{image-rendering:pixelated}
+.manage{text-align:left;max-width:560px}
+.manage h2{color:#2f3542;text-align:center}
+.add-row{display:flex;gap:8px;margin:10px 0}
+.add-row select{flex:1;padding:8px;font-size:15px;border-radius:6px;border:1px solid #ccc;min-width:0}
+.mh{margin:16px 0 6px;font-size:16px;color:#2f3542}
+.mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mrow input[type=range]{width:130px;vertical-align:middle}
+.prev{height:70px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#2a9bd0,#0b4a80);border-radius:10px;margin-bottom:10px}
+.prev img{image-rendering:pixelated;max-height:60px;max-width:90%}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #dfe4ea;padding:6px;text-align:center;font-size:14px}
+th{background:#f1f2f6}
+td img{image-rendering:pixelated;max-height:34px;max-width:70px}
+.del{background:#ff4757;color:#fff;border:none;border-radius:4px;padding:4px 9px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(20,30,45,.92);color:#fff;padding:10px 18px;border-radius:10px;z-index:2000;display:none}
+@media (max-width:700px){.left-panel{width:100vw;padding:10px}.info{flex-wrap:wrap}.title{font-size:22px}.grid{gap:4px}.toolbar{font-size:12px}}
+</style>
+</head>
+<body>
+
+<!-- 全版魚缸 -->
+<div id="aquarium">
+  <div id="bgImg"></div>
+  <div id="decor"><div class="sand"></div></div>
+  <div id="fxBack"></div>
+  <div id="fxFront"></div>
+</div>
+
+<!-- 右上角工具列 -->
+<div class="toolbar">
+  <span>🐠 <span id="fishCount">0</span> 隻</span>
+  <button id="togglePanel">👁 隱藏訂正表</button>
+  <button id="openManage">🔒 魚種管理</button>
+</div>
+
+<input type="file" id="bgFile" accept="image/*" hidden>
+<!-- 左側：訂正系統（透明疊在魚缸上） -->
+<div class="left-panel" id="leftPanel">
+  <h1>訂正追蹤表</h1>
+  <div id="mainContainer"></div>
+  <div class="actions">
+    <button onclick="addSection()">➕ 新增項目</button>
+    <button onclick="exportData()">📦 匯出紀錄</button>
+    <button onclick="clearAll()">🧹 清除全部</button>
+  </div>
+  <div class="timestamp-global" id="lastUpdate">最後更新時間：尚未更新</div>
+  <div id="output"></div>
+</div>
+
+<!-- 禮包視窗 -->
+<div class="overlay" id="giftModal"><div class="box">
+  <h2>🎉 恭喜全班在期限內完成訂正！</h2>
+  <p id="giftHint">獲得神祕魚缸大禮包一個！快點擊禮包開獎：</p>
+  <div class="gift-icon" id="giftIcon" onclick="openGiftBox()">🎁</div>
+  <div id="giftResult" style="display:none">
+    <div class="won-pic"><img id="wonImg" alt=""></div>
+    <div id="wonText" style="font-size:20px;font-weight:bold"></div>
+    <button class="btn" style="margin-top:14px" onclick="closeGift()">收下並放入魚缸</button>
+  </div>
+</div></div>
+
+<!-- 魚種管理 -->
+<div class="overlay" id="manageModal"><div class="box manage">
+  <h2>⚙️ 魚種管理</h2>
+
+  <h3 class="mh">🖼 背景</h3>
+  <div class="mrow">
+    <button class="btn" id="pickBg">更換背景圖片</button>
+    <button class="btn gray" id="resetBg" style="display:none">↩ 還原預設背景</button>
+  </div>
+
+  <h3 class="mh">🎨 外觀</h3>
+  <div class="mrow">
+    <label>訂正表透明度 <input type="range" id="glass" min="0" max="85" value="22"></label>
+    <button class="btn" id="toggleFx">✨ 特效：開</button>
+  </div>
+
+  <h3 class="mh">🐠 放入魚缸</h3>
+  <div class="prev"><img id="prevImg" alt=""></div>
+  <div class="add-row">
+    <select id="fishTypeSelect"></select>
+    <button class="btn" style="background:#2ed573" onclick="addFishManual()">放入魚缸</button>
+  </div>
+
+  <h3 class="mh">📋 現有魚隻</h3>
+  <table><thead><tr><th>樣式</th><th>種類</th><th>稀有度</th><th>操作</th></tr></thead><tbody id="fishTableBody"></tbody></table>
+  <div style="text-align:center;margin-top:14px"><button class="btn gray" onclick="$('manageModal').style.display='none'">關閉</button></div>
+</div></div>
+
+<!-- 通用對話框（取代 prompt / confirm） -->
+<div class="overlay" id="dlg" style="z-index:1500"><div class="box" id="dlgBox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   一、100 種像素魚繪製程式（從「魚參考」直接取出，程式即時畫圖，不需外部圖片）
+   ===================================================================== */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad = n => String(n).padStart(2, '0');
+const tierOf = n => n <= 20 ? 'common' : n <= 38 ? 'rare' : n <= 40 ? 'epic' : n <= 55 ? 'rare' : n <= 86 ? 'epic' : 'legend';
+
+const STAGE_NAMES = ['初生小魚', '成長小魚', '成熟小魚', '進化準備'];
+const STAGE_SCALE = [0.52, 0.66, 0.8, 0.92];
+const PXS = {};   // 像素圖快取
+const hex2rgb = h => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const mixc = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const lite = (c, t) => mixc(c, [255, 255, 255], t), dark = (c, t) => mixc(c, [0, 0, 0], t);
+function hsl(h, s, l) { h = ((h % 360) + 360) % 360 / 360; const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; }
+const hsh = (x, y, s = 0) => (((x * 73856093) ^ (y * 19349663) ^ (s * 83492791)) >>> 0) % 1000 / 1000;
+class PGrid {
+  constructor(W, H, M = 0) { this.bW = W; this.bH = H; this.M = M; this.W = W + 2 * M; this.H = H + 2 * M; this.c = new Array(this.W * this.H).fill(null); this.k = new Uint8Array(this.W * this.H); }
+  set(x, y, col, k = 1) { x = Math.floor(x) + this.M; y = Math.floor(y) + this.M; if (x < 0 || y < 0 || x >= this.W || y >= this.H) return; this.c[y * this.W + x] = col; this.k[y * this.W + x] = k; }
+  setIfEmpty(x, y, col, k = 2) { const X = Math.floor(x) + this.M, Y = Math.floor(y) + this.M; if (X < 0 || Y < 0 || X >= this.W || Y >= this.H || this.c[Y * this.W + X]) return; this.set(x, y, col, k); }
+  get(x, y) { if (x < 0 || y < 0 || x >= this.W || y >= this.H) return null; return this.c[y * this.W + x]; }
+}
+/* 體型預設 */
+const PRE = {
+  fish: { len: .34, ht: .3, tail: 'fork', tailL: .2, dorsal: { x0: -.35, x1: .25, h: .6, s: 'tri' }, anal: { x0: -.3, x1: .05, h: .4, s: 'tri' } },
+  round: { len: .3, ht: .36, tail: 'fan', tailL: .18, dorsal: { x0: -.45, x1: .2, h: .45, s: 'round' }, anal: { x0: -.4, x1: 0, h: .35, s: 'round' } },
+  slim: { len: .38, ht: .2, tail: 'fork', tailL: .16, dorsal: { x0: -.2, x1: .1, h: .8, s: 'tri' }, anal: { x0: -.25, x1: 0, h: .7, s: 'tri' } },
+  tall: { len: .28, ht: .4, h: 26, tail: 'fan', tailL: .14, dorsal: { x0: -.55, x1: .3, h: .45, s: 'round' }, anal: { x0: -.55, x1: .2, h: .4, s: 'round' } },
+  angel: { len: .24, ht: .26, h: 30, tail: 'fork', tailL: .18, dorsal: { x0: -.6, x1: .25, h: 1.8, s: 'sail' }, anal: { x0: -.6, x1: .15, h: 1.7, s: 'sail' } },
+  shark: { w: 52, len: .38, ht: .22, tail: 'shark', tailL: .2, nose: 'point', dorsal: { x0: -.1, x1: .25, h: 1.1, s: 'tri' }, anal: { x0: -.62, x1: -.45, h: .4, s: 'tri' }, pect: 1 },
+  whale: { w: 58, h: 26, len: .4, ht: .3, tail: 'fluke', tailL: .16, dorsal: { x0: -.55, x1: -.42, h: .3, s: 'tri' }, anal: null, pect: 1, eye: 2 },
+  tuna: { len: .36, ht: .27, tail: 'lunate', tailL: .17, nose: 'point', dorsal: { x0: -.1, x1: .2, h: .6, s: 'tri' }, anal: { x0: -.3, x1: -.1, h: .5, s: 'tri' }, finlets: 1 },
+  bill: { w: 52, len: .34, ht: .22, tail: 'lunate', tailL: .17, nose: 'sword', dorsal: { x0: -.1, x1: .2, h: .8, s: 'tri' }, anal: { x0: -.3, x1: -.1, h: .5, s: 'tri' } },
+  sail: { w: 52, h: 28, len: .34, ht: .2, tail: 'lunate', tailL: .17, nose: 'sword', dorsal: { x0: -.65, x1: .45, h: 2.4, s: 'sail' }, anal: { x0: -.3, x1: -.1, h: .5, s: 'tri' } },
+  gold: { len: .27, ht: .34, tail: 'double', tailL: .26, dorsal: { x0: -.4, x1: .15, h: .6, s: 'round' }, anal: { x0: -.3, x1: 0, h: .35, s: 'round' } },
+  arowana: { w: 50, len: .4, ht: .2, tail: 'fan', tailL: .15, dorsal: { x0: -.88, x1: -.55, h: .7, s: 'round' }, anal: { x0: -.92, x1: -.4, h: .7, s: 'round' }, barbel: 1 },
+  puffer: { len: .28, ht: .4, tail: 'fan', tailL: .12, dorsal: { x0: -.62, x1: -.35, h: .35, s: 'round' }, anal: { x0: -.62, x1: -.35, h: .3, s: 'round' } },
+  box: { len: .3, ht: .32, round: 4, tail: 'fan', tailL: .15, dorsal: { x0: -.65, x1: -.4, h: .3, s: 'round' }, anal: null },
+  sun: { h: 30, len: .27, ht: .38, tail: 'clavus', tailL: .08, dorsal: { x0: -.62, x1: -.38, h: 1.5, s: 'tri' }, anal: { x0: -.62, x1: -.38, h: 1.5, s: 'tri' } },
+  angler: { len: .32, ht: .38, tail: 'fan', tailL: .14, dorsal: { x0: -.5, x1: -.2, h: .35, s: 'round' }, anal: { x0: -.5, x1: -.2, h: .3, s: 'round' }, teeth: 1, lure: 1, eye: 2 },
+  lion: { h: 28, len: .32, ht: .28, tail: 'fan', tailL: .16, dorsal: { x0: -.6, x1: .4, h: 1.7, s: 'spike' }, anal: { x0: -.4, x1: -.1, h: .6, s: 'round' }, pectFan: 1 },
+  flying: { len: .34, ht: .2, tail: 'fork', tailL: .18, dorsal: { x0: -.5, x1: -.3, h: .5, s: 'tri' }, anal: null, wing: 1 },
+  ribbon: { w: 60, h: 22, len: .44, ht: .14, tail: 'none', dorsal: { x0: -1, x1: .78, h: 1.2, s: 'crest' }, anal: null, crest: 1 },
+  goby: { len: .36, ht: .22, tail: 'round', tailL: .15, dorsal: { x0: -.45, x1: .15, h: .7, s: 'round' }, anal: { x0: -.4, x1: 0, h: .4, s: 'round' }, eyeTop: 1 }
+};
+/* 稀有度依編號：普通 20、稀有 33、珍稀 33、傳說 14 */
+const FISH_GROUPS = ['新手淡水魚', '熱帶海洋魚', '特殊外型魚', '大型海洋魚', '珊瑚礁特色魚', '河川與大型淡水魚', '深海奇幻魚', '極地與特殊環境魚', '華麗觀賞魚', '終極珍藏魚'];
+// [名稱, 體型, 主色, 副色, 鰭色, 花紋, 其他設定]
+const FISH_DATA = [
+  ['孔雀魚', 'fish', '#b8c4cc', '#ff8a3d', '#ff5a8a', ['spots', .2], { len: .26, ht: .24, tail: 'veil', tailL: .32 }],
+  ['金魚', 'gold', '#ff8a2a', '#ffd06a', '#ff6a1a', ['belly']],
+  ['泰國鬥魚', 'fish', '#3b4cc0', '#d62f4f', '#d62f4f', ['grad'], { len: .26, ht: .26, tail: 'veil', tailL: .34, dorsal: { x0: -.6, x1: .1, h: 1.2, s: 'sail' }, anal: { x0: -.7, x1: .15, h: 1.3, s: 'sail' } }],
+  ['紅蓮燈', 'slim', '#6aa8d8', '#28d6ff', '#e8343a', ['neon']],
+  ['斑馬魚', 'slim', '#ead9a6', '#3a64b0', '#e2cf95', ['hstripes', 5]],
+  ['月光魚', 'fish', '#ffb02e', '#ff7a1a', '#20284a', ['grad'], { len: .3, ht: .3 }],
+  ['摩利魚', 'fish', '#2b2b33', '#4a4a58', '#33333e', ['spots', .12]],
+  ['鼠魚', 'fish', '#b49a7a', '#5a4a3a', '#c8b090', ['spots', .25], { len: .3, ht: .26, barbel: 1 }],
+  ['神仙魚', 'angel', '#e8eef0', '#2a2f38', '#dfe6ea', ['vbars', [.45, -.05, -.55], 1.2]],
+  ['七彩神仙魚', 'tall', '#ff7a3a', '#3fa8e0', '#ff8a4a', ['wavy'], { ht: .44, len: .26 }],
+  ['小丑魚', 'round', '#ff7a1e', '#ffffff', '#ff7a1e', ['bands', [.55, 0, -.65], 1.4]],
+  ['藍倒吊', 'tall', '#2f6be0', '#0d1838', '#ffd23a', ['palette'], { ht: .36, len: .3 }],
+  ['黃倒吊', 'tall', '#ffe02a', '#fff3a0', '#ffe02a', ['none'], { nose: 'snout' }],
+  ['蝴蝶魚', 'tall', '#fff2b0', '#1a1a1a', '#ffd23a', ['eyebar'], { nose: 'snout' }],
+  ['皇帝神仙魚', 'tall', '#2a49b8', '#ffd23a', '#ffd23a', ['hstripes', 7]],
+  ['獅子魚', 'lion', '#f0e4d8', '#c0392b', '#c0392b', ['vbars', [.75, .45, .15, -.15, -.45, -.75], 1.1]],
+  ['河豚', 'puffer', '#e8d080', '#5a4a2a', '#e8d080', ['spots', .2], { bellyW: 1 }],
+  ['七彩麒麟魚', 'round', '#2a5fc8', '#ff8a2a', '#2a5fc8', ['wavy']],
+  ['紫雷達魚', 'slim', '#ffe0ee', '#9a4ae0', '#9a4ae0', ['grad'], { dorsal: { x0: -.1, x1: .3, h: 1.6, s: 'tri' } }],
+  ['隆頭魚', 'fish', '#3fb0a0', '#ff6ab0', '#ffd23a', ['hstripes', 5], { len: .36, ht: .24 }],
+  ['海馬', 'horse', '#ffb02e', '#ff7a1a', '#ffd06a', ['rings']],
+  ['飛魚', 'flying', '#4a78c0', '#d8e8f8', '#9ac0ee', ['belly']],
+  ['箱魨', 'box', '#ffd83a', '#1a1a1a', '#ffd83a', ['spots', .16]],
+  ['刺豚', 'puffer', '#f0d890', '#5a4a2a', '#f0d890', ['spots', .18], { spikes: 1, bellyW: 1 }],
+  ['翻車魚', 'sun', '#8ab0c8', '#d8e8f0', '#8ab0c8', ['belly']],
+  ['鮟鱇魚', 'angler', '#a84a2a', '#5a2a1a', '#a84a2a', ['spots', .18]],
+  ['剪刀魚', 'slim', '#c8d4dc', '#2a2f38', '#2a2f38', ['line'], { w: 46, len: .38, tailL: .24 }],
+  ['鰻魚', 'eel', '#5a5048', '#8a8070', '#4a4038', ['belly']],
+  ['鬼蝠魟', 'manta', '#2a3a58', '#e8eef4', '#2a3a58', ['none']],
+  ['葉海龍', 'dragon', '#ffd23a', '#ff9a3a', '#8ad04a', ['rings']],
+  ['鯊魚', 'shark', '#7a8ca0', '#e8eef4', '#7a8ca0', ['belly']],
+  ['大白鯊', 'shark', '#9aa4b0', '#f4f6f8', '#9aa4b0', ['belly'], { w: 56, teeth: 1 }],
+  ['鯨鯊', 'shark', '#3a5a7a', '#e8eef4', '#3a5a7a', ['spotsW', .22], { w: 56, ht: .25, nose: 'blunt' }],
+  ['虎鯊', 'shark', '#8a9098', '#4a5058', '#8a9098', ['tiger']],
+  ['鋸鰩', 'shark', '#b09a78', '#e8e0d0', '#b09a78', ['belly'], { w: 58, ht: .18, nose: 'saw', len: .34, cx: .5 }],
+  ['旗魚', 'sail', '#2a4a8a', '#d8e4f0', '#3a6ad8', ['belly']],
+  ['劍魚', 'bill', '#4a5a78', '#d0d8e0', '#4a5a78', ['belly']],
+  ['鮪魚', 'tuna', '#2a3a68', '#d8e0e8', '#ffd23a', ['belly']],
+  ['鬼頭刀', 'fish', '#3ac06a', '#ffe03a', '#3a8ad8', ['grad'], { len: .38, ht: .25, round: 1.7, dorsal: { x0: -.8, x1: .55, h: .5, s: 'sail' } }],
+  ['皇帶魚', 'ribbon', '#d8e0e8', '#8a98a8', '#e8343a', ['spots', .1]],
+  ['藍魔鬼魚', 'round', '#2a6ae8', '#5a9aff', '#2a6ae8', ['grad'], { len: .3 }],
+  ['小丑炮彈魚', 'tall', '#1a1a2a', '#ffffff', '#ffd23a', ['spotsLow']],
+  ['斑馬蝶魚', 'tall', '#f4f4f4', '#1a1a1a', '#ffd23a', ['vbars', [.6, .3, 0, -.3, -.6], 1]],
+  ['五彩鸚哥魚', 'fish', '#3ad0b8', '#ff7ab0', '#5a8aff', ['rainbow'], { ht: .32 }],
+  ['清潔蝦虎魚', 'goby', '#1a1a2a', '#5ad0ff', '#1a1a2a', ['line']],
+  ['紅海星斑', 'fish', '#d8343a', '#5ad0ff', '#d8343a', ['spots', .16], { len: .34, ht: .3 }],
+  ['火焰神仙魚', 'round', '#ff4a2a', '#1a0a0a', '#ff8a3a', ['vbars', [.3, 0, -.3], .6], { finEdge: '#3a6ae8' }],
+  ['藍面神仙魚', 'tall', '#ffd23a', '#2a6ae8', '#ffd23a', ['mask']],
+  ['魔斑刺魨', 'puffer', '#e8e0c8', '#4a3a2a', '#e8e0c8', ['spots', .3], { spikes: 1 }],
+  ['五彩雀鯛', 'round', '#8a5ae0', '#ffd23a', '#5aa0ff', ['grad'], { len: .28 }],
+  ['錦鯉', 'fish', '#f8f4ee', '#e8343a', '#f8f4ee', ['mottled'], { len: .38, ht: .26, barbel: 1 }],
+  ['龍魚', 'arowana', '#ffb02e', '#ff6a1a', '#ff6a1a', ['scales']],
+  ['食人魚', 'round', '#8a98a8', '#e8343a', '#4a5868', ['belly'], { teeth: 1, ht: .34 }],
+  ['電鰻', 'eel', '#4a4038', '#ffb02e', '#4a4038', ['belly'], { thick: .19 }],
+  ['巨骨舌魚', 'arowana', '#4a5a48', '#c0392b', '#c0392b', ['grad'], { w: 56, ht: .2 }],
+  ['鱘魚', 'shark', '#6a7a88', '#e8eef4', '#6a7a88', ['scute'], { nose: 'snout', ht: .18, barbel: 1 }],
+  ['淡水魟魚', 'ray', '#3a3028', '#ffd06a', '#3a3028', ['spots', .22]],
+  ['象鼻魚', 'fish', '#5a4a48', '#8a7a78', '#5a4a48', ['vbars', [.1, -.3], .8], { nose: 'trunk', len: .36, ht: .24 }],
+  ['玻璃魚', 'fish', '#d8f0f8', '#8ab0c0', '#d8f0f8', ['glass'], { len: .32, ht: .3 }],
+  ['非洲肺魚', 'eel', '#7a6a50', '#4a3a28', '#7a6a50', ['spots', .2], { thick: .2 }],
+  ['黑角鮟鱇', 'angler', '#2a2a33', '#5ad0ff', '#2a2a33', ['none']],
+  ['管眼魚', 'fish', '#3a3a48', '#7ad8ff', '#3a3a48', ['dome'], { len: .36, ht: .26, eye: 3 }],
+  ['黑叉齒魚', 'angler', '#3a2e2a', '#5a4a40', '#3a2e2a', ['spots', .1], { lure: 0 }],
+  ['巨口魚', 'eel', '#2a2e3a', '#5ad0ff', '#2a2e3a', ['photo'], { teeth: 1, thick: .17 }],
+  ['楯胸魚', 'box', '#5a3a2a', '#8a5a3a', '#5a3a2a', ['scales'], { round: 3 }],
+  ['深海龍魚', 'eel', '#1a2238', '#7ad8ff', '#1a2238', ['photo'], { barbel: 1, teeth: 1 }],
+  ['大王烏賊', 'squid', '#e85a6a', '#ff9aa8', '#c83a4a', ['spots', .15]],
+  ['棘鰻', 'eel', '#6a4a7a', '#a87ab8', '#6a4a7a', ['spots', .2], { spines: 1 }],
+  ['銀斧魚', 'tall', '#c8d4e0', '#8a98a8', '#c8d4e0', ['belly'], { ht: .46, len: .22, tail: 'fork' }],
+  ['紅唇蝙蝠魚', 'box', '#a89888', '#e8343a', '#a89888', ['spots', .15], { lips: 1 }],
+  ['冰魚', 'slim', '#e8f4fa', '#a8d0e8', '#e8f4fa', ['glass'], { w: 44 }],
+  ['南極魚', 'fish', '#5a6a78', '#a8b8c8', '#5a6a78', ['mottled']],
+  ['鮭魚', 'fish', '#9aa8b8', '#ff8a6a', '#9aa8b8', ['grad'], { len: .36, ht: .24 }],
+  ['鱒魚', 'fish', '#8ab878', '#ff7a8a', '#8ab878', ['line'], { len: .36, ht: .24 }],
+  ['北極紅點鮭', 'fish', '#5a7a6a', '#ff6a4a', '#ff8a3a', ['spots', .16], { bellyC: '#ff8a3a' }],
+  ['七鰓鰻', 'eel', '#a89870', '#6a5a40', '#a89870', ['gill'], { sucker: 1 }],
+  ['泥鰍', 'eel', '#a8905a', '#5a4a2a', '#a8905a', ['spots', .25], { w: 40, barbel: 1 }],
+  ['彈塗魚', 'goby', '#8a7a5a', '#5ad0ff', '#8a7a5a', ['spots', .16]],
+  ['四眼魚', 'slim', '#c8b890', '#5a4a38', '#c8b890', ['hstripes', 4], { eyeTop: 1, eye: 3 }],
+  ['攀鱸', 'fish', '#8a9a5a', '#4a5a2a', '#8a9a5a', ['vbars', [.3, -.1, -.5], .8]],
+  ['蘭壽金魚', 'gold', '#ff6a2a', '#ffffff', '#ff8a3a', ['mottled'], { dorsal: null, wen: 1 }],
+  ['水泡眼金魚', 'gold', '#ff8a2a', '#ffe0b0', '#ff8a2a', ['belly'], { dorsal: null, bubble: 1 }],
+  ['珍珠鱗金魚', 'gold', '#ff8a6a', '#ffffff', '#ff6a4a', ['pearl'], { ht: .38 }],
+  ['龍睛金魚', 'gold', '#ff5a2a', '#ffb03a', '#ff5a2a', ['belly'], { eyePop: 1 }],
+  ['蝴蝶尾金魚', 'gold', '#ff7a2a', '#1a1a1a', '#ff7a2a', ['mottled'], { tail: 'butterfly', tailL: .3 }],
+  ['獅頭金魚', 'gold', '#ff8a2a', '#ffd06a', '#ff8a2a', ['belly'], { wen: 1 }],
+  ['白金龍魚', 'arowana', '#f0ece0', '#ffe8a0', '#f0ece0', ['scales']],
+  ['血鸚鵡魚', 'round', '#ff3a3a', '#ff8a6a', '#ff3a3a', ['grad'], { len: .28, ht: .36 }],
+  ['羅漢魚', 'round', '#e8343a', '#1a1a2a', '#c83a8a', ['pearl'], { wen: 1, len: .32 }],
+  ['皇冠七彩神仙魚', 'tall', '#ff5a3a', '#ffd23a', '#ff8a4a', ['wavy'], { ht: .46, len: .26 }],
+  ['藍鯨', 'whale', '#4a6a98', '#a8c0d8', '#4a6a98', ['spotsW', .08]],
+  ['虎鯨', 'whale', '#15161c', '#ffffff', '#15161c', ['orca'], { dorsal: { x0: -.32, x1: -.05, h: 1.5, s: 'tri' } }],
+  ['白鯨', 'whale', '#eef3f8', '#c8d4e0', '#eef3f8', ['belly'], { dorsal: null, round: 2.3 }],
+  ['鋸齒鯊', 'shark', '#7a8a98', '#e8eef4', '#7a8a98', ['belly'], { w: 58, nose: 'saw', len: .34, cx: .5 }],
+  ['巨型翻車魚', 'sun', '#6a90b0', '#d8e8f0', '#6a90b0', ['spotsW', .1], { w: 44, h: 34 }],
+  ['彩虹鸚哥魚', 'fish', '#3ad08a', '#ff7a3a', '#5a8aff', ['rainbow'], { ht: .32 }],
+  ['藍色龍魚', 'arowana', '#2a6ae8', '#8ad0ff', '#2a4ab8', ['scales']],
+  ['鳳凰鬥魚', 'fish', '#ff4a2a', '#ffd23a', '#ffb03a', ['grad'], { len: .26, ht: .26, tail: 'veil', tailL: .34, dorsal: { x0: -.6, x1: .1, h: 1.3, s: 'sail' }, anal: { x0: -.7, x1: .15, h: 1.3, s: 'sail' } }],
+  ['極光燈魚', 'slim', '#3ad0b8', '#b07aff', '#ff7ad0', ['rainbow']],
+  ['白化龍魚', 'arowana', '#fff8f0', '#ffd0d0', '#fff0e8', ['scales'], { eyeC: '#e8343a' }]
+];
+const SPECIES = FISH_DATA.map(([name, shape, c1, c2, c3, pat, o], i) => ({ id: 'f' + pad(i + 1), no: i + 1, name, shape, c1, c2, c3, pat, o: o || {}, rarity: tierOf(i + 1), group: Math.floor(i / 10) }));
+const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
+const RARITY = {
+  common: { name: '普通', hex: '#8ECFE8' },
+  rare: { name: '稀有', hex: '#B79CF2' },
+  epic: { name: '珍稀', hex: '#F2CF5B' },
+  legend: { name: '傳說', hex: '#F2808F' }
+};
+const RARITY_ORDER = ['common', 'rare', 'epic', 'legend'];
+const SELL_PRICE = { common: 10, rare: 30, epic: 80, legend: 200 };
+
+/* ---------- 像素繪製 ---------- */
+function bodyCol(sp, p, C, u, v, x, y, rxp) {
+  const [C1, C2, C3] = C; let col = C1; const pt = sp.pat || ['none'];
+  switch (pt[0]) {
+    case 'bands': for (const a of pt[1]) { const d = Math.abs(u - a) * rxp; if (d < (pt[2] || 1.4)) return C2; if (d < (pt[2] || 1.4) + 1) return [28, 22, 22]; } break;
+    case 'vbars': for (const a of pt[1]) if (Math.abs(u - a) * rxp < (pt[2] || 1)) col = C2; break;
+    case 'tiger': if (v < .25 && x % 4 === 0) col = C2; break;
+    case 'hstripes': if (Math.floor((v + 1) * pt[1]) % 2 === 1) col = C2; break;
+    case 'line': if (Math.abs(v + .05) < .16) col = C2; break;
+    case 'neon': if (v > -.4 && v < -.02) col = C2; else if (v >= -.02) col = C3; break;
+    case 'spots': if (hsh(x, y, sp.no || 0) < pt[1]) col = C2; break;
+    case 'spotsW': if (hsh(x, y, sp.no || 0) < pt[1] && v < .3) col = [245, 248, 250]; break;
+    case 'spotsLow': if (v > .1 && hsh(x, y, 5) < .4) col = C2; break;
+    case 'grad': col = mixc(C1, C2, clamp((1 - u) / 2, 0, 1)); break;
+    case 'belly': if (v > .18) col = C2; break;
+    case 'mask': if (u > .42) col = C2; break;
+    case 'eyebar': if (Math.abs(u - .58) < .13) col = C2; break;
+    case 'palette': if (v > -.5 && v < .15 && u > -.7 && u < .5 && !(v > -.2 && u < 0 && u > -.5)) col = C2; break;
+    case 'wavy': if (Math.sin(x * .9 + y * 1.6) > .45) col = C2; break;
+    case 'mottled': { const s2 = Math.sin(x * .55 + sp.no) + Math.cos(y * .8 + sp.no * .7) + Math.sin((x + y) * .3); if (s2 > 1.1) col = C2; else if (s2 < -1.7) col = [30, 28, 32]; break; }
+    case 'scales': col = ((x + (y % 2) * 2) % 4 === 0 && y % 2 === 0) ? lite(C1, .35) : (y % 2 === 1 && x % 4 === 2 ? mixc(C1, C2, .5) : C1); break;
+    case 'rainbow': col = hsl(150 + (1 - u) * 110 + v * 40, .7, .58); break;
+    case 'pearl': if (x % 2 === 0 && y % 2 === 0) col = lite(C1, .5); break;
+    case 'glass': col = Math.abs(v) < .1 ? C2 : (x % 3 === 0 && Math.abs(v) < .55 ? lite(C2, .3) : C1); break;
+    case 'orca': if ((v > .2 && u > -.4) || (((u - .5) / .2) ** 2 + ((v + .1) / .22) ** 2 < 1)) col = [250, 250, 252]; break;
+    case 'photo': if (v > .3 && x % 3 === 0) col = C2; break;
+    case 'dome': if (u > .3 && v < -.05) col = mixc(C2, [255, 255, 255], .3); break;
+    case 'scute': if (Math.abs(v + .45) < .14 && x % 3 === 0) col = [240, 240, 240]; break;
+    case 'rings': if (y % 3 === 0) col = C2; break;
+    case 'gill': if (u > .55 && u < .8 && v > -.2 && v < .2 && x % 2 === 0) col = C2; break;
+  }
+  if (p.bellyC && v > .3) col = hex2rgb(p.bellyC);
+  if (p.bellyW && v > .3) col = [245, 242, 230];
+  if (v < -.55) col = lite(col, .18); else if (v > .55 && pt[0] !== 'belly') col = dark(col, .12);
+  return col;
+}
+function drawGeneric(g, sp, p) {
+  const W = g.bW, H = g.bH, C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3), C = [C1, C2, C3];
+  const cx = W * (p.cx ?? .56), cy = H * (p.cy ?? .5), rx = W * p.len, ry = H * p.ht, e = p.round || 2;
+  const top = x => { const u = Math.abs(x - cx) / rx; if (u >= 1) return null; let ex = e; if (x > cx && p.nose === 'point') ex = 1.5; if (x > cx && p.nose === 'blunt') ex = 3; return ry * Math.pow(1 - Math.pow(u, ex), 1 / ex); };
+  const finCol = (v) => { const c = v < 0 ? lite(C3, .08) : dark(C3, .06); return c; };
+  // 尾巴
+  const tx1 = cx - rx + 1.5, tl = W * (p.tailL || .2);
+  if (p.tail && p.tail !== 'none') for (let x = Math.floor(tx1 - tl); x <= tx1 + 1; x++) {
+    const t = clamp((tx1 - x) / tl, 0, 1);
+    for (let y = 0; y < H; y++) {
+      const dy = y + .5 - cy, ad = Math.abs(dy); let ins = false;
+      switch (p.tail) {
+        case 'fork': { const hh = ry * (.22 + t * 1.0); ins = ad <= hh && !(t > .45 && ad < hh * (t - .35) * 1.2); break; }
+        case 'lunate': { const hh = ry * (.15 + t * t * 1.35); ins = ad <= hh && !(t > .3 && ad < hh * (t - .15) * 1.25); break; }
+        case 'fan': ins = ad <= ry * (.25 + .85 * Math.sqrt(t)); break;
+        case 'round': ins = ad <= ry * (.3 + .8 * Math.sin(Math.min(1, t * 1.1) * Math.PI * .6)) && t < .98; break;
+        case 'veil': { const hh = ry * (.3 + 1.7 * t); ins = Math.abs(dy - t * ry * .6) <= hh; break; }
+        case 'double': ins = ad <= ry * (.3 + 1.25 * t) && !(t > .7 && ad < ry * .22); break;
+        case 'butterfly': ins = ad <= ry * (.3 + 1.8 * Math.sqrt(t)) && !(t > .6 && ad < ry * .3); break;
+        case 'shark': { const up = ry * (.2 + 1.6 * t), lo = ry * (.2 + .75 * t); ins = (dy < 0 ? ad <= up : ad <= lo) && !(t > .55 && dy > -ry * .12 && dy < ry * .35); break; }
+        case 'fluke': ins = ad <= ry * (.15 + 1.15 * t * t) && !(t > .75 && ad < ry * .15); break;
+        case 'clavus': ins = ad <= ry * (.85 - .25 * t) && t < .9; break;
+      }
+      if (ins) g.set(x, y, (x + y) % 3 === 0 ? lite(C3, .12) : C3, 2);
+    }
+  }
+  // 背鰭、臀鰭
+  const fin = (f, dir) => {
+    if (!f) return; const xa = cx + rx * f.x0, xb = cx + rx * f.x1;
+    for (let x = Math.floor(xa); x <= Math.ceil(xb); x++) {
+      const s = (x - xa) / (xb - xa); if (s < 0 || s > 1) continue; const tp = top(x + .5); if (tp == null) continue;
+      let h; switch (f.s) { case 'tri': h = s < .35 ? s / .35 : (1 - s) / .65; break; case 'round': h = Math.sin(s * Math.PI); break; case 'sail': h = s < .12 ? s / .12 : 1 - (s - .12) * .45; break; case 'spike': h = (x % 2 ? 1 : .4) * (s < .2 ? s / .2 : 1 - (s - .2) * .55); break; case 'crest': h = x % 3 === 0 ? 1 : .45; break; default: h = 1; }
+      const hh = h * f.h * ry, base = cy + dir * tp;
+      for (let k = 0; k <= hh; k++) g.set(x, base + dir * k, (p.finEdge && k > hh - 1) ? hex2rgb(p.finEdge) : finCol(dir), 2);
+    }
+  };
+  fin(p.dorsal, -1); fin(p.anal, 1);
+  // 身體
+  for (let x = 0; x < W; x++) {
+    const tp = top(x + .5); if (tp == null) continue;
+    for (let y = 0; y < H; y++) { const dy = y + .5 - cy; if (Math.abs(dy) <= tp) g.set(x, y, bodyCol(sp, p, C, (x + .5 - cx) / rx, dy / ry, x, y, rx), 1); }
+  }
+  const hx = Math.floor(cx + rx - .5), my = Math.floor(cy + ry * .12);
+  // 特殊部位
+  if (p.pect !== 0) { const px = Math.floor(cx + rx * .28), py = Math.floor(cy + ry * .25); [[0, 0], [-1, 0], [-1, 1], [-2, 1], [-3, 2]].forEach(([a, b]) => g.set(px + a, py + b, dark(C3, .15), 2)); }
+  if (p.nose === 'sword' || p.nose === 'saw') for (let x = hx; x < W - 1; x++) { g.set(x, cy - ry * .05, p.nose === 'saw' ? lite(C1, .25) : [190, 196, 206], 3); if (p.nose === 'saw' && x > hx + 1) { g.set(x, cy - ry * .05 - 1 + (x % 2) * 2, [250, 250, 250], 3); g.set(x, cy + ry * .05 + 1, lite(C1, .25), 3); } }
+  if (p.nose === 'snout') for (let i = 0; i < 3; i++) g.set(hx + i, cy + ry * .1, C1, 3);
+  if (p.nose === 'trunk') for (let i = 0; i < 6; i++) g.set(hx + i * .7, cy + ry * .25 + i * .7, C1, 3);
+  if (p.barbel) for (let i = 1; i < 4; i++) { g.setIfEmpty(hx + i * .6, my + i, lite(C1, .2), 3); g.setIfEmpty(hx - 1 + i * .3, my + i + 1, lite(C1, .2), 3); }
+  if (p.teeth) { for (let i = 0; i < 4; i++) g.set(hx - i, my, [20, 12, 14], 3); for (let i = 0; i < 4; i += 2) { g.set(hx - i, my - 1, [250, 250, 250], 3); g.set(hx - i - 1, my + 1, [250, 250, 250], 3); } }
+  if (p.lips) { g.set(hx + 1, my, [232, 52, 58], 3); g.set(hx + 1, my - 1, [232, 52, 58], 3); }
+  if (p.lure) { const lx = cx + rx * .45, ly = cy - top(lx); for (let i = 0; i < 4; i++) g.set(lx + i * .5, ly - 1 - i, dark(C1, .2), 3); for (let i = 0; i < 3; i++) g.set(lx + 2 + i, ly - 5, dark(C1, .2), 3); g.set(lx + 5, ly - 5, lite(C2, .3), 3); g.set(lx + 5, ly - 4, C2, 3); g.set(lx + 6, ly - 5, C2, 3); }
+  if (p.finlets) for (let x = Math.floor(cx - rx * .85); x < cx - rx * .45; x += 2) { const tp = top(x + .5); if (tp) { g.set(x, cy - tp - 1, C3, 2); g.set(x, cy + tp + 1, C3, 2); } }
+  if (p.wing) for (let i = 0; i < 12; i++) for (let j = 0; j <= i * .55; j++) g.set(cx + rx * .25 - i, cy - 1 - j - i * .25, (i + j) % 2 ? lite(C3, .2) : C3, 3);
+  if (p.pectFan) for (let i = 0; i < 9; i++) for (let a = 0; a < 3; a++) g.set(cx + rx * .1 - i * .8, cy + ry * .2 + i * (.5 + a * .35), (i % 2) ? C2 : lite(C1, .1), 3);
+  if (p.wen) for (let x = Math.floor(cx + rx * .15); x < cx + rx * .85; x++) { const tp = top(x + .5); if (tp) { g.set(x, cy - tp - 1, hsh(x, 1) < .6 ? lite(C2, .1) : C1, 3); if (hsh(x, 2) < .5) g.set(x, cy - tp - 2, lite(C2, .2), 3); } }
+  if (p.crest) for (let i = 0; i < 6; i++) for (let k = 0; k < 7 - i; k++) g.set(hx - 2 - i, cy - top(hx - 2 - i) - 1 - k, C3, 3);
+  if (p.spikes) { const n = 18; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, x = cx + Math.cos(a) * rx * 1.12, y = cy + Math.sin(a) * ry * 1.14; if (x > cx - rx * .7) g.setIfEmpty(x, y, dark(C1, .25), 3); } }
+  if (p.bubble) { const bx = cx + rx * .5, by = cy + ry * .38, br = ry * .5; for (let x = bx - br; x <= bx + br; x++) for (let y = by - br; y <= by + br; y++) if ((x - bx) ** 2 + (y - by) ** 2 <= br * br) g.set(x, y, (x + y) % 3 ? [220, 236, 250] : [250, 252, 255], 3); }
+  // 眼睛
+  let ex = cx + rx * (p.eyeX ?? .6), ey = cy - ry * (p.eyeY ?? .22);
+  if (p.eyeTop) ey = cy - (top(ex) || ry) + .5;
+  if (p.eyePop) { ey = cy - (top(ex) || ry) - 1; g.set(ex - 1, ey, C1, 3); g.set(ex + 2, ey, C1, 3); g.set(ex - 1, ey + 1, C1, 3); g.set(ex + 2, ey + 1, C1, 3); }
+  g.eye = { x: ex, y: ey, s: p.eye || (W >= 50 ? 3 : 2), c: p.eyeC };
+}
+function drawEel(g, sp, p) {
+  const W = g.bW, H = g.bH, C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3), C = [C1, C2, C3];
+  const amp = H * .17, yc = x => H / 2 + Math.sin((x / W) * Math.PI * 2.2 + .5) * amp * (x < W * .82 ? 1 : Math.max(0, 1 - (x - W * .82) / (W * .18)));
+  const th = x => { const t = x / W; return H * (p.thick || .15) * (t < .2 ? .3 + t / .2 * .7 : 1) * (t > .9 ? Math.max(.7, 1 - (t - .9) * 3) : 1); };
+  for (let x = 2; x < W - 2; x++) {
+    const c = yc(x), h = th(x);
+    if (x / W < .8) { g.set(x, c - h - 1, dark(C3, .05), 2); if (p.spines && x % 3 === 0) g.set(x, c - h - 2, lite(C2, .1), 2); if (x / W < .7) g.set(x, c + h + 1, dark(C3, .1), 2); }
+    for (let y = 0; y < H; y++) { const dy = y + .5 - c; if (Math.abs(dy) <= h) g.set(x, y, bodyCol(sp, p, C, x / W * 2 - 1, dy / h, x, y, W / 2), 1); }
+  }
+  const hx = W - 3, hy = yc(hx);
+  if (p.teeth) { g.set(hx - 1, hy + 1, [20, 12, 14], 3); g.set(hx - 2, hy + 1, [250, 250, 250], 3); g.set(hx, hy + 1, [250, 250, 250], 3); }
+  if (p.sucker) { g.set(hx + 1, hy, dark(C1, .3), 3); g.set(hx + 1, hy + 1, dark(C1, .3), 3); }
+  if (p.barbel) for (let i = 1; i < 4; i++) g.setIfEmpty(hx + i * .5, hy + i, lite(C1, .3), 3);
+  g.eye = { x: W * .9, y: yc(W * .9) - th(W * .9) * .35, s: 2 };
+}
+function drawHorse(g, sp, p, leafy) {
+  const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
+  const circ = [[13, 7, 4.2], [11, 11.5, 3.5], [11.5, 16, 4.8], [11, 21, 4.2], [9.5, 25.5, 3], [9.5, 29, 2.3], [12, 31, 1.8], [14.5, 30.2, 1.5], [15, 28, 1.3]];
+  if (leafy) [[5, 9], [4, 15], [19, 13], [6, 22], [16, 22], [5, 28], [18, 27], [9, 3]].forEach(([x, y], i) => { for (let a = -2; a <= 2; a++) for (let b = -1.5; b <= 1.5; b++) if (a * a / 4 + b * b / 2.2 <= 1) g.set(x + a, y + b, (a + b) % 2 ? C3 : lite(C3, .2), 2); });
+  for (let x = 6; x <= 8; x++) for (let y = 13; y <= 19; y++) if (y - 13 < (x - 5) * 2.4) g.set(x - 2, y, dark(C3, .05), 2);
+  for (let x = 0; x < g.bW; x++) for (let y = 0; y < g.bH; y++) if (circ.some(([a, b, r]) => (x + .5 - a) ** 2 + (y + .5 - b) ** 2 <= r * r)) { let col = y % 3 === 0 ? C2 : C1; if (x < 10) col = dark(col, .1); if (x > 13) col = lite(col, .12); g.set(x, y, col, 1); }
+  for (let x = 16; x <= 21; x++) { g.set(x, 7, C1, 1); if (x < 19) g.set(x, 8, C1, 1); }
+  g.set(12, 2, C2, 1); g.set(14, 2, C2, 1); g.set(13, 1, C2, 1);
+  g.eye = { x: 13.5, y: 5.5, s: 2 };
+}
+function drawRay(g, sp, p, manta) {
+  const W = g.bW, H = g.bH, C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), cx = W * .6, cy = H / 2;
+  for (let x = 2; x < cx - 8; x++) { g.set(x, cy - .5, dark(C1, .1), 2); if (x > cx - 16) g.set(x, cy + .5, dark(C1, .1), 2); }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const dx = (x + .5 - cx), dy = y + .5 - cy; let ins;
+    if (manta) ins = Math.abs(dy) / 12.5 + Math.max(0, -dx) / 14 + Math.max(0, dx) / 9 * (Math.abs(dy) < 3 ? .7 : 1.3) <= 1 && Math.abs(dy) < 12.5;
+    else ins = (dx / 13) ** 2 + (dy / 11) ** 2 <= 1;
+    if (!ins) continue;
+    let col = C1; const r = Math.hypot(dx / 13, dy / 11);
+    if (sp.pat[0] === 'spots' && hsh(x, y, 9) < sp.pat[1]) col = C2;
+    if (manta && Math.abs(dy) > 4 && Math.abs(dy) < 8 && dx > -4 && dx < 3) col = lite(C2, 0);
+    if (r > .8) col = dark(col, .12); if (dy < -2 && dx > 0) col = lite(col, .1);
+    g.set(x, y, col, 1);
+  }
+  if (manta) { [[cx + 8, cy - 3], [cx + 9, cy - 3], [cx + 8, cy + 3], [cx + 9, cy + 3], [cx + 10, cy - 2], [cx + 10, cy + 2]].forEach(([x, y]) => g.set(x, y, C1, 1)); }
+  g.eye = { x: cx + (manta ? 5 : 6), y: cy - 3, s: 1 }; g.eye2 = { x: cx + (manta ? 5 : 6), y: cy + 3, s: 1 };
+}
+function drawSquid(g, sp) {
+  const W = g.bW, H = g.bH, C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3), cy = H / 2;
+  for (let x = 2; x < 9; x++) { const h = (9 - x) * .9 + 1; for (let y = cy - h; y <= cy + h; y++) g.set(x, y, C3, 2); }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const dx = x + .5 - 18, dy = y + .5 - cy;
+    const inM = dx < 0 ? Math.pow(Math.abs(dx) / 13, 1.4) + (dy / 5.5) ** 2 <= 1 : (dx / 11) ** 2 + (dy / 5.5) ** 2 <= 1;
+    const inH = (x + .5 - 31) ** 2 + (dy / 1.1) ** 2 <= 16;
+    if (inM || inH) { let col = hsh(x, y, 7) < .15 ? C2 : C1; if (dy < -3) col = lite(col, .15); if (dy > 3) col = dark(col, .12); g.set(x, y, col, 1); }
+  }
+  [-4, -2.6, -1.2, 0, 1.2, 2.6, 4].forEach((o, i) => { const len = (i === 1 || i === 5) ? W - 35 : 8; for (let k = 0; k < len; k++) { const x = 34 + k, y = cy + o + Math.sin(k * .6 + i) * 1.1 + o * k * .04; g.set(x, y, k % 3 === 0 ? C2 : dark(C1, .05), 2); } });
+  g.eye = { x: 31, y: cy - 2, s: 3 };
+}
+function renderSprite(sp, p) {
+  const shape = sp.shape, W = p.w || (shape === 'eel' ? 48 : shape === 'horse' || shape === 'dragon' ? 24 : shape === 'ray' || shape === 'manta' ? 46 : shape === 'squid' ? 48 : 40);
+  const H = p.h || (shape === 'horse' || shape === 'dragon' ? 34 : shape === 'ray' || shape === 'manta' ? 28 : shape === 'eel' ? 20 : 24);
+  const g = new PGrid(W, H, 14);
+  if (shape === 'eel') drawEel(g, sp, p); else if (shape === 'horse' || shape === 'dragon') drawHorse(g, sp, p, shape === 'dragon');
+  else if (shape === 'ray' || shape === 'manta') drawRay(g, sp, p, shape === 'manta'); else if (shape === 'squid') drawSquid(g, sp); else drawGeneric(g, sp, p);
+  // 外框：以相鄰顏色的深色描邊，呈現像素風
+  const GW = g.W, GH = g.H, out = new Array(GW * GH).fill(null);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!g.c[y * GW + x]) { const nb = g.get(x + 1, y) || g.get(x - 1, y) || g.get(x, y + 1) || g.get(x, y - 1); if (nb) out[y * GW + x] = dark(nb, .62); }
+  // 眼睛
+  const drawEye = e => { if (!e) return; const s = e.s, x0 = Math.round(e.x - s / 2), y0 = Math.round(e.y - s / 2); for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) g.set(x0 + a, y0 + b, e.c ? hex2rgb(e.c) : [16, 18, 26], 4); if (s >= 2) g.set(x0, y0, [255, 255, 255], 4); };
+  drawEye(g.eye); drawEye(g.eye2);
+  // 依實際內容裁切，讓長尾巴與高背鰭不會被切掉
+  let x0 = GW, y0 = GH, x1 = -1, y1 = -1;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (g.c[y * GW + x] || out[y * GW + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const CW = x1 - x0 + 1, CH = y1 - y0 + 1;
+  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(CW, CH);
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const i = (y + y0) * GW + x + x0, c = g.c[i] || out[i]; if (c) img.data.set([c[0], c[1], c[2], 255], (y * CW + x) * 4); }
+  ctx.putImageData(img, 0, 0);
+  return { url: cv.toDataURL(), W: CW, H: CH };
+}
+function spriteOf(sp) {
+  if (!PXS[sp.id]) { PXS[sp.id] = renderSprite(sp, Object.assign({}, PRE[sp.shape] || {}, sp.o || {})); sp.vb = [PXS[sp.id].W * 3, PXS[sp.id].H * 3]; }
+  return PXS[sp.id];
+}
+
+
+
+/* =====================================================================
+   二、共用小工具
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} },
+  keys(){ try { return Object.keys(localStorage); } catch(e){ return []; } }
+};
+const readJSON = k => { try { return JSON.parse(store.get(k)); } catch(e){ return null; } };
+let toastT;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>t.style.display='none',2200); }
+
+function dialog(html, buttons){
+  return new Promise(resolve=>{
+    const ov=$('dlg'), box=$('dlgBox');
+    box.innerHTML = '<div>'+html+'</div><div class="dlg-btns"></div>';
+    const bar = box.querySelector('.dlg-btns');
+    buttons.forEach(b=>{
+      const el=document.createElement('button'); el.textContent=b.label; el.className='btn '+(b.cls||'');
+      el.onclick=()=>{ const v = b.get ? b.get(box) : b.value; ov.style.display='none'; resolve(v); };
+      bar.appendChild(el);
+    });
+    ov.style.display='flex';
+  });
+}
+const askConfirm = msg => dialog('<h3 style="margin:0">'+msg+'</h3>',[{label:'取消',cls:'gray',value:false},{label:'確定',cls:'red',value:true}]);
+function toLocalInput(iso){ if(!iso) return ''; const d=new Date(iso), p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+// 回傳：ISO 字串＝設定、''＝清除、undefined＝取消
+function askDeadline(cur){
+  return dialog('<h3 style="margin:0 0 10px">設定倒數截止時間</h3><input type="datetime-local" id="dlInput" value="'+toLocalInput(cur)+'" style="font-size:17px;padding:6px">',[
+    {label:'取消',cls:'gray',value:undefined},
+    {label:'清除期限',cls:'red',value:''},
+    {label:'設定',get:box=>{ const v=box.querySelector('#dlInput').value; if(!v) return undefined; const d=new Date(v); return isNaN(d.getTime())?undefined:d.toISOString(); }}
+  ]);
+}
+
+/* =====================================================================
+   三、全版魚缸（背景、水草、泡泡、魚）
+   ===================================================================== */
+const aquarium = $('aquarium');
+(function decorate(){
+  /* 可重現的亂數：每次打開礁石位置都一樣 */
+  let seed = 20240607;
+  const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(R()*a.length)];
+  const svg = (w,h,inner) => '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+inner+'</svg>';
+  const CORALS = ['#ff6f91','#ff8f5a','#ffc145','#e86bd3','#ff5d73'];
+  const FANS   = ['#b565d9','#e0509a','#ff7a7a'];
+
+  function branch(col){
+    const W=150,H=170; let p='';
+    (function br(x,y,a,len,wd,d){
+      if(d===0) return;
+      const x2=x+Math.cos(a)*len, y2=y+Math.sin(a)*len;
+      p+='<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="'+wd+'" stroke-linecap="round"/>';
+      if(d===1) p+='<circle cx="'+x2+'" cy="'+y2+'" r="'+(wd*.9)+'" fill="#fff" fill-opacity=".55"/>';
+      const n = 2 + (R()<.4 ? 1 : 0);
+      for(let i=0;i<n;i++) br(x2,y2,a+(R()-.5)*1.2,len*(.68+R()*.12),wd*.72,d-1);
+    })(W/2,H-3,-Math.PI/2,46,14,5);
+    return svg(W,H,p);
+  }
+  function dome(col){
+    const W=130,H=84; let p='<ellipse cx="65" cy="78" rx="62" ry="7" fill="#000" fill-opacity=".12"/>';
+    p+='<path d="M4 80 Q6 14 65 12 Q124 14 126 80 Z" fill="'+col+'"/>';
+    for(let i=0;i<6;i++){ const o=8+i*9; p+='<path d="M'+(4+o)+' 80 Q'+(10+o)+' '+(30+i*4)+' 65 '+(22+i*5)+' Q'+(120-o)+' '+(30+i*4)+' '+(126-o)+' 80" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>'; }
+    return svg(W,H,p);
+  }
+  function fan(col){
+    const W=140,H=150; let p='';
+    for(let i=-8;i<=8;i++){ const a=-Math.PI/2+i*.17, x=70+Math.cos(a)*100, y=146+Math.sin(a)*130; p+='<line x1="70" y1="146" x2="'+x+'" y2="'+y+'" stroke="'+col+'" stroke-width="3" stroke-linecap="round"/>'; }
+    [.45,.72,.95].forEach(k=>{ p+='<path d="M'+(70-Math.sin(1.36)*100*k)+' '+(146-Math.cos(1.36)*130*k)+' Q70 '+(146-130*k*1.28)+' '+(70+Math.sin(1.36)*100*k)+' '+(146-Math.cos(1.36)*130*k)+'" fill="none" stroke="'+col+'" stroke-opacity=".75" stroke-width="2"/>'; });
+    p+='<rect x="64" y="130" width="12" height="20" rx="5" fill="'+col+'"/>';
+    return svg(W,H,p);
+  }
+  function tubes(col){
+    const W=120,H=120; let p='';
+    [[14,70,24,48],[40,40,26,78],[68,58,24,60],[92,80,22,38]].forEach(([x,y,w,h])=>{
+      p+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(h+4)+'" rx="'+(w/2)+'" fill="'+col+'"/><ellipse cx="'+(x+w/2)+'" cy="'+(y+3)+'" rx="'+(w/2-3)+'" ry="5" fill="#7a2f4a"/><rect x="'+(x+4)+'" y="'+(y+10)+'" width="4" height="'+(h-14)+'" rx="2" fill="#fff" fill-opacity=".35"/>';
+    });
+    return svg(W,H,p);
+  }
+  function rock(){
+    const W=150,H=90, cs=pick([['#c7b79d','#e3d6bf','#9c8a72'],['#a9a39a','#cfc9bf','#7d776e'],['#bfa98a','#decdb0','#93805f']]);
+    const pts=[]; for(let i=0;i<=8;i++){ const a=Math.PI+i/8*Math.PI, r=.85+R()*.15; pts.push([75+Math.cos(a)*70*r, 86+Math.sin(a)*78*r]); }
+    let d='M5 88'; pts.forEach(([x,y])=>d+=' L'+x.toFixed(1)+' '+y.toFixed(1)); d+=' L145 88 Z';
+    return svg(W,H,'<path d="'+d+'" fill="'+cs[0]+'" stroke="'+cs[2]+'" stroke-width="3" stroke-linejoin="round"/><path d="M26 56 Q50 22 82 28" fill="none" stroke="'+cs[1]+'" stroke-width="6" stroke-linecap="round" stroke-opacity=".8"/><path d="M92 66 L112 58 M40 74 L60 70" stroke="'+cs[2]+'" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>');
+  }
+  function star(col){
+    let p='', pts=[]; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?9:22; pts.push((26+Math.cos(a)*r).toFixed(1)+','+(26+Math.sin(a)*r).toFixed(1)); }
+    p='<polygon points="'+pts.join(' ')+'" fill="'+col+'" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-linejoin="round"/>';
+    for(let i=0;i<5;i++){ const a=-Math.PI/2+i*Math.PI*2/5; p+='<circle cx="'+(26+Math.cos(a)*11).toFixed(1)+'" cy="'+(26+Math.sin(a)*11).toFixed(1)+'" r="1.8" fill="#fff" fill-opacity=".7"/>'; }
+    return svg(52,52,p);
+  }
+  function shell(){
+    return svg(44,36,'<path d="M2 32 Q22 -8 42 32 Z" fill="#ffd9c2" stroke="#f2a98a" stroke-width="2"/><path d="M22 30 L22 8 M13 30 L9 15 M31 30 L35 15" stroke="#f2a98a" stroke-width="2" fill="none"/>');
+  }
+  function place(html,leftPct,bottom,scale,back){
+    const d=document.createElement('div'); d.className='reef'+(back?' back':''); d.style.left=leftPct+'%'; d.style.bottom=bottom+'px'; d.style.transform='translateX(-50%) scale('+scale+')';
+    d.innerHTML=html; if(back) d.firstChild.style.animationDuration=(6+R()*3)+'s'; else d.firstChild.style.animationDuration=(4+R()*3)+'s';
+    d.firstChild.style.animationDelay=(-R()*4)+'s'; $('decor').appendChild(d);
+  }
+  const bigs=[branch,dome,fan,tubes,branch];
+  /* 後排：較小、較淡，製造遠近感 */
+  for(let i=0;i<9;i++) place(pick(bigs)(i%3===1?pick(FANS):pick(CORALS)), 4+i*11.5+R()*5, 66+R()*14, .55+R()*.3, true);
+  /* 礁石 */
+  for(let i=0;i<5;i++) place(rock(), 8+i*22+R()*10, 22+R()*10, .8+R()*.6, false);
+  /* 前排：大珊瑚 */
+  for(let i=0;i<8;i++){ const f=pick(bigs), col=(f===fan)?pick(FANS):pick(CORALS); place(f(col), 6+i*13+R()*6, 30+R()*18, .85+R()*.55, false); }
+  /* 沙地上的海星與貝殼 */
+  for(let i=0;i<4;i++) place(star(pick(['#ff8a5b','#ff6f91','#ffb347'])), 12+i*24+R()*10, 6+R()*14, .7+R()*.4, false);
+  for(let i=0;i<3;i++) place(shell(), 20+i*31+R()*8, 4+R()*10, .8+R()*.3, false);
+
+  /* 海草：比較淡的青綠色，只留在中景 */
+  const greens=['#58e0a8','#7aeb9a','#35c7a2','#9af0a0'];
+  for(let i=0;i<14;i++){
+    const w=document.createElement('div'); w.className='weed';
+    w.style.left=(i*7.3+R()*3)+'%'; w.style.width=(9+R()*8)+'px';
+    w.style.height=(60+R()*90)+'px'; w.style.background='linear-gradient(to top,'+greens[i%4]+',#d6ffd0)';
+    w.style.animationDuration=(2+R()*2.5)+'s'; w.style.animationDelay=(-R()*3)+'s';
+    $('decor').appendChild(w);
+  }
+})();
+
+
+/* =====================================================================
+   三之二、動態特效（魚影、氣泡、浮游微粒）與自訂背景圖片
+   ===================================================================== */
+const fxBack = $('fxBack'), fxFront = $('fxFront');
+let fxOn = store.get('fxOn') !== '0';
+const pickR = a => a[Math.floor(Math.random()*a.length)];
+
+/* ---------- 氣泡：左右搖晃往上飄、越飄越大、最後淡出 ---------- */
+function bubble(x, y0, size, dur, amp){
+  const b = document.createElement('div'); b.className = 'bub';
+  b.style.cssText = 'left:'+(x-size/2)+'px;top:'+y0+'px;width:'+size+'px;height:'+size+'px';
+  fxFront.appendChild(b);
+  const rise = y0 + 50, steps = 7, ph = Math.random()*6.28, kf = [];
+  for(let i=0;i<=steps;i++){ const k = i/steps;
+    kf.push({ transform:'translate('+(Math.sin(ph+k*6)*amp).toFixed(1)+'px,'+(-rise*k).toFixed(1)+'px) scale('+(1+k*.3).toFixed(2)+')',
+              opacity: (k<.06 ? k/.06 : k>.86 ? (1-k)/.14 : 1)*.9 }); }
+  const a = b.animate(kf,{duration:dur,easing:'ease-in'}); a.onfinish = ()=>b.remove();
+}
+function burst(x, y, n=14){   // 新魚出現時噴一串泡泡
+  if(!fxOn) return;
+  for(let i=0;i<n;i++) setTimeout(()=>bubble(x+(Math.random()-.5)*70, y+(Math.random()-.5)*30, 5+Math.random()*14, 2600+Math.random()*2600, 10), i*70);
+}
+let sources = [];
+function rerollSources(){ sources = [0,1,2].map(()=>({x: innerWidth*(.08+Math.random()*.84)})); }
+function emitBubbles(){
+  if(!fxOn || document.hidden || fxFront.childElementCount > 80) return;
+  const H = innerHeight, W = innerWidth, k = H/800;
+  const s = pickR(sources), big = Math.random() < .12;
+  bubble(s.x+(Math.random()-.5)*14, H-50-Math.random()*40, big ? 14+Math.random()*12 : 4+Math.random()*7, (big?5000:7000+Math.random()*5000)*k, 8+Math.random()*10);
+  if(Math.random() < .35) bubble(Math.random()*W, H-30, 3+Math.random()*6, (6500+Math.random()*4000)*k, 6);
+}
+
+/* ---------- 魚影：用 100 種魚的外型，畫成遠方游過的剪影 ---------- */
+const BIG_SP = SPECIES.filter(s=>['whale','manta','shark'].includes(s.shape));
+const SMALL_SP = SPECIES.filter(s=>['fish','slim','round','tall','tuna','goby','flying','gold','angel'].includes(s.shape));
+function silhouette(){
+  if(!fxOn || document.hidden || fxBack.querySelectorAll('.sil').length >= 6) return;
+  const W = innerWidth, H = innerHeight, dir = Math.random()<.5 ? 1 : -1, r = Math.random(), mobile = W < 700;
+  let depth = Math.random(), members = [], scale, speed;
+  if(r > .92){            // 偶爾一隻超大的剪影（鯨、魟、鯊）
+    const sp = pickR(BIG_SP); depth = 0; scale = (mobile?3.5:6)+Math.random()*2; speed = 18+Math.random()*10; members = [{sp,dx:0,dy:0}];
+  } else if(r > .4){      // 一群小魚
+    const sp = pickR(SMALL_SP), n = 5+Math.floor(Math.random()*6); scale = (mobile?.8:1)+depth*1.4; speed = 40+depth*30;
+    for(let i=0;i<n;i++) members.push({sp, dx:(Math.random()-.5)*110*scale, dy:(Math.random()-.5)*50*scale});
+  } else {                // 單隻
+    const sp = pickR(SPECIES); scale = (mobile?1:1.3)+depth*2; speed = 28+depth*25; members = [{sp,dx:0,dy:0}];
+  }
+  const wrap = document.createElement('div'); wrap.className = 'sil';
+  wrap.style.opacity = depth===0 && r>.92 ? .16 : (.12+depth*.2).toFixed(2);
+  wrap.style.top = (H*(.08+Math.random()*.55))+'px';
+  let maxw = 0;
+  members.forEach(m=>{
+    const s = spriteOf(m.sp), w = s.W*scale; maxw = Math.max(maxw,w);
+    const d = document.createElement('div'); d.className = 'm';
+    d.style.cssText = 'left:'+m.dx.toFixed(0)+'px;top:'+m.dy.toFixed(0)+'px;animation-duration:'+(1.6+Math.random()*1.8).toFixed(2)+'s;animation-delay:'+(-Math.random()*3).toFixed(2)+'s';
+    const img = document.createElement('img'); img.src = s.url; img.draggable = false; img.style.width = w+'px';
+    img.style.setProperty('--bl', (.8+(1-depth)*1.6).toFixed(1)+'px');
+    if(dir < 0) img.style.transform = 'scaleX(-1)';        // 原圖魚頭朝右
+    d.appendChild(img); wrap.appendChild(d);
+  });
+  const spread = Math.max(...members.map(m=>Math.abs(m.dx))), ext = maxw + spread + 60;
+  const from = dir>0 ? -ext : W+ext, to = dir>0 ? W+ext : -ext;
+  fxBack.appendChild(wrap);
+  const a = wrap.animate([{transform:'translateX('+from+'px)'},{transform:'translateX('+to+'px)'}],{duration:Math.abs(to-from)/speed*1000,easing:'linear'});
+  a.onfinish = ()=>wrap.remove();
+}
+function schedSil(){ setTimeout(()=>{ silhouette(); schedSil(); }, 5000+Math.random()*7000); }
+
+/* ---------- 浮游微粒（水中飄浮的小亮點） ---------- */
+(function motes(){
+  for(let i=0;i<40;i++){
+    const m = document.createElement('div'); m.className = 'mote'; const s = 1+Math.random()*2.5;
+    m.style.cssText = 'left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;width:'+s+'px;height:'+s+'px;--dx:'+((Math.random()-.5)*80).toFixed(0)+'px;--dy:'+(-20-Math.random()*70).toFixed(0)+'px;--d:'+(8+Math.random()*10).toFixed(1)+'s;--t:'+(2+Math.random()*3).toFixed(1)+'s';
+    fxBack.appendChild(m);
+  }
+})();
+
+function setFx(on){
+  fxOn = on; store.set('fxOn', on ? '1' : '0');
+  aquarium.classList.toggle('nofx', !on);
+  $('toggleFx').textContent = '✨ 特效：' + (on ? '開' : '關');
+  if(!on){ fxFront.innerHTML=''; fxBack.querySelectorAll('.sil').forEach(e=>e.remove()); }
+  else setTimeout(silhouette, 400);
+}
+$('toggleFx').onclick = ()=>setFx(!fxOn);
+rerollSources(); setInterval(rerollSources, 25000); setInterval(emitBubbles, 320); setTimeout(silhouette, 900); schedSil(); setFx(fxOn);
+
+/* ---------- 自訂背景圖片（存在這台電腦的瀏覽器裡，下次打開還在） ---------- */
+function kv(mode, fn){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open('classAquariumDB',1);
+    r.onupgradeneeded = ()=>r.result.createObjectStore('kv');
+    r.onerror = ()=>rej(r.error);
+    r.onsuccess = ()=>{ const db = r.result, tx = db.transaction('kv',mode), q = fn(tx.objectStore('kv'));
+      tx.oncomplete = ()=>{ res(q && q.result); db.close(); }; tx.onerror = ()=>rej(tx.error); };
+  });
+}
+let bgURL = null;
+function applyBg(blob){
+  if(bgURL){ URL.revokeObjectURL(bgURL); bgURL = null; }
+  if(!blob){ $('bgImg').style.backgroundImage=''; aquarium.classList.remove('custom'); $('resetBg').style.display='none'; return; }
+  bgURL = URL.createObjectURL(blob);
+  $('bgImg').style.backgroundImage = 'url("'+bgURL+'")';
+  aquarium.classList.add('custom'); $('resetBg').style.display='';
+}
+async function loadBgFile(file){
+  if(!file || !file.type.startsWith('image/')){ toast('請選擇圖片檔'); return; }
+  try{
+    const bmp = await createImageBitmap(file), k = Math.min(1, 2560/Math.max(bmp.width,bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k);
+    const g = c.getContext('2d'); g.fillStyle = '#1a7fb0'; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp,0,0,c.width,c.height);
+    const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    applyBg(blob);
+    try{ await kv('readwrite', s=>s.put(blob,'bg')); toast('背景已更換，下次打開也會記得'); }
+    catch(e){ toast('背景已更換（這個瀏覽器無法記住，重開會還原）'); }
+  }catch(e){ toast('這張圖片無法讀取'); }
+}
+$('pickBg').onclick = ()=>$('bgFile').click();
+$('bgFile').onchange = e=>{ loadBgFile(e.target.files[0]); e.target.value=''; };
+$('resetBg').onclick = async ()=>{ applyBg(null); try{ await kv('readwrite', s=>s.delete('bg')); }catch(e){} toast('已還原預設珊瑚礁背景'); };
+addEventListener('dragover', e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+addEventListener('drop', e=>{ const f = e.dataTransfer && e.dataTransfer.files[0]; if(f && f.type.startsWith('image/')){ e.preventDefault(); loadBgFile(f); } });
+kv('readonly', s=>s.get('bg')).then(b=>{ if(b) applyBg(b); }).catch(()=>{});
+
+const SCALE = () => innerWidth < 700 ? 2 : 3;
+const RARITY_W = { common:50, rare:30, epic:15, legend:5 };
+function pickSpecies(){
+  const total = SPECIES.reduce((a,s)=>a+RARITY_W[s.rarity],0); let r=Math.random()*total;
+  for(const s of SPECIES){ r-=RARITY_W[s.rarity]; if(r<=0) return s; }
+  return SPECIES[0];
+}
+
+let fishes = [];
+const fishEls = new Map();
+
+function newFish(spId, fromTop){
+  const sp = SPECIES_BY_ID[spId], s = spriteOf(sp), sc = SCALE();
+  const w = s.W*sc, h = s.H*sc, speed = .5 + Math.random()*.8;
+  return { id: Date.now()+Math.random(), sp: spId,
+    x: Math.random()*Math.max(50,innerWidth-w), y: 30+Math.random()*Math.max(50,innerHeight-h-120),
+    vx: (Math.random()<.5?-1:1)*speed, vy:(Math.random()-.5)*.4, t: 100+Math.random()*250, ph: Math.random()*6.28 };
+}
+function loadFishes(){
+  const saved = readJSON('fishesDataV2');
+  if(Array.isArray(saved) && saved.every(f=>SPECIES_BY_ID[f.sp])) fishes = saved;
+  else { fishes = [newFish('f11'), newFish('f09'), newFish('f01')]; saveFishes(); }
+}
+function saveFishes(){ store.set('fishesDataV2', JSON.stringify(fishes.map(f=>({id:f.id,sp:f.sp,x:f.x,y:f.y,vx:f.vx,vy:f.vy,t:f.t,ph:f.ph})))); }
+
+function syncFishDom(){
+  const sc = SCALE(), alive = new Set(fishes.map(f=>f.id));
+  fishEls.forEach((el,id)=>{ if(!alive.has(id)){ el.remove(); fishEls.delete(id); } });
+  fishes.forEach(f=>{
+    const sp = SPECIES_BY_ID[f.sp], s = spriteOf(sp); f.w = s.W*sc; f.h = s.H*sc;
+    let el = fishEls.get(f.id);
+    if(!el){
+      el = document.createElement('div'); el.className = 'fish '+sp.rarity;
+      el.innerHTML = '<img src="'+s.url+'" alt="'+sp.name+'" draggable="false">';
+      aquarium.appendChild(el); fishEls.set(f.id, el);
+    }
+    const img = el.firstChild; img.style.width = f.w+'px'; img.style.height = f.h+'px';
+  });
+  $('fishCount').textContent = fishes.length;
+}
+
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(3,(now-last)/16.67); last = now;
+  const W = innerWidth, H = innerHeight, floor = H - 90;
+  fishes.forEach(f=>{
+    if(f.w == null) return;
+    f.x += f.vx*dt; f.y += f.vy*dt; f.t -= dt;
+    if(f.t <= 0){ f.t = 120+Math.random()*300; f.vy = (Math.random()-.5)*.5; if(Math.random()<.18) f.vx *= -1; }
+    if(f.x <= 0){ f.x = 0; f.vx = Math.abs(f.vx); }
+    if(f.x >= W-f.w){ f.x = Math.max(0,W-f.w); f.vx = -Math.abs(f.vx); }
+    if(f.y <= 10){ f.y = 10; f.vy = Math.abs(f.vy); }
+    if(f.y >= floor-f.h){ f.y = Math.max(10,floor-f.h); f.vy = -Math.abs(f.vy); }
+    const el = fishEls.get(f.id); if(!el) return;
+    const bob = Math.sin(now/650 + f.ph)*3;
+    el.style.transform = 'translate('+f.x.toFixed(1)+'px,'+(f.y+bob).toFixed(1)+'px)';
+    el.firstChild.style.transform = f.vx < 0 ? 'scaleX(-1)' : 'none';   // 原圖魚頭朝右
+  });
+  requestAnimationFrame(tick);
+}
+addEventListener('resize', syncFishDom);
+
+/* ---------- 魚種管理 ---------- */
+(function buildSelect(){
+  const sel = $('fishTypeSelect');
+  FISH_GROUPS.forEach((g,gi)=>{
+    const og = document.createElement('optgroup'); og.label = (gi+1)+'. '+g;
+    SPECIES.filter(s=>s.group===gi).forEach(sp=>{ const o=document.createElement('option'); o.value=sp.id; o.textContent=pad(sp.no)+' '+sp.name+'（'+RARITY[sp.rarity].name+'）'; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  sel.onchange = showPreview; showPreview();
+})();
+function showPreview(){ $('prevImg').src = spriteOf(SPECIES_BY_ID[$('fishTypeSelect').value]).url; }
+function addFishManual(){ const id=$('fishTypeSelect').value, nf=newFish(id); fishes.push(nf); saveFishes(); syncFishDom(); burst(nf.x+(nf.w||60)/2, nf.y+(nf.h||40)/2); renderFishTable(); toast('已放入一隻「'+SPECIES_BY_ID[id].name+'」'); }
+function deleteFish(id){ fishes = fishes.filter(f=>f.id!==id); saveFishes(); syncFishDom(); renderFishTable(); }
+function renderFishTable(){
+  const tb = $('fishTableBody');
+  if(!fishes.length){ tb.innerHTML = '<tr><td colspan="4" style="color:#888">目前沒有魚，快去新增一隻吧！</td></tr>'; return; }
+  tb.innerHTML = fishes.map(f=>{ const sp=SPECIES_BY_ID[f.sp], r=RARITY[sp.rarity];
+    return '<tr><td><img src="'+spriteOf(sp).url+'" alt=""></td><td>'+pad(sp.no)+' '+sp.name+'</td><td style="color:'+r.hex+';font-weight:bold;text-shadow:0 0 1px #0004">'+r.name+'</td><td><button class="del" onclick="deleteFish('+f.id+')">移除</button></td></tr>'; }).join('');
+}
+const MANAGE_PW = '235711131719';
+$('openManage').onclick = async ()=>{
+  const ask = dialog('<h3 style="margin:0 0 12px">🔒 請輸入管理密碼</h3><input type="password" id="pwIn" inputmode="numeric" autocomplete="off" style="font-size:20px;padding:8px 10px;width:100%;text-align:center;letter-spacing:3px;border:2px solid #ccd3dc;border-radius:8px">',
+    [{label:'取消',cls:'gray',value:null},{label:'進入',get:box=>box.querySelector('#pwIn').value}]);
+  const inp = $('pwIn'); inp.focus();
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') $('dlgBox').querySelector('.dlg-btns button:last-child').click(); });
+  const v = await ask;
+  if(v === null) return;
+  if(v.trim() === MANAGE_PW){ renderFishTable(); $('manageModal').style.display='flex'; }
+  else toast('密碼不對喔');
+};
+$('manageModal').addEventListener('click',e=>{ if(e.target.id==='manageModal') e.target.style.display='none'; });
+
+/* ---------- 面板開關與透明度 ---------- */
+$('togglePanel').onclick = ()=>{ const p=$('leftPanel'); p.classList.toggle('off'); $('togglePanel').textContent = p.classList.contains('off') ? '👁 顯示訂正表' : '👁 隱藏訂正表'; };
+$('glass').oninput = e=>{ document.documentElement.style.setProperty('--glass', e.target.value/100); store.set('panelGlass', e.target.value); };
+(function(){ const g = store.get('panelGlass'); if(g!==null){ $('glass').value=g; document.documentElement.style.setProperty('--glass', g/100); } })();
+
+/* ---------- 禮包 ---------- */
+let currentActiveSectionId = null, lastWon = null;
+function openGiftModal(){ $('giftModal').style.display='flex'; $('giftIcon').style.display='inline-block'; $('giftHint').style.display='block'; $('giftResult').style.display='none'; }
+function openGiftBox(){
+  const sp = pickSpecies(), r = RARITY[sp.rarity], f = newFish(sp.id);
+  fishes.push(f); saveFishes(); syncFishDom(); lastWon = f;
+  $('giftIcon').style.display='none'; $('giftHint').style.display='none';
+  const s = spriteOf(sp), k = Math.max(2, Math.min(5, Math.floor(260 / s.W)));
+  $('wonImg').src = s.url; $('wonImg').style.width = (s.W*k)+'px';
+  $('wonText').innerHTML = '🎉 恭喜獲得 <span style="color:'+r.hex+';text-shadow:0 0 2px #0006">'+r.name+'</span> 魚種：<br>'+pad(sp.no)+' '+sp.name;
+  $('giftResult').style.display='block';
+  if(currentActiveSectionId){
+    const sec = document.querySelector('.section[data-id="'+currentActiveSectionId+'"]');
+    if(sec){ const btn=sec.querySelector('.complete-action-btn'); btn.classList.remove('unlocked'); btn.classList.add('completed-state'); btn.innerText='已領獎 ✔'; saveSection(sec); }
+  }
+}
+function closeGift(){ $('giftModal').style.display='none'; if(lastWon) burst(lastWon.x+(lastWon.w||60)/2, lastWon.y+(lastWon.h||40)/2, 18); }
+
+/* =====================================================================
+   四、訂正追蹤表邏輯
+   ===================================================================== */
+let sectionCounter = 0;
+const studentNumbers = Array.from({length:27},(_,i)=>i+1);
+const countdownIntervals = {};
+
+function updateGlobalTimestamp(){ const f=new Date().toLocaleString(); $('lastUpdate').innerText='最後更新時間：'+f; store.set('lastUpdate',f); }
+function getDateLabel(date){ const d = date instanceof Date ? date : new Date(date); return (d.getMonth()+1)+'/'+d.getDate(); }
+function fixSectionCounter(){ let m=-1; store.keys().filter(k=>k.startsWith('section-')).forEach(k=>{ const n=parseInt(k.split('-')[1]); if(!isNaN(n)&&n>m) m=n; }); sectionCounter=m+1; }
+
+function setSectionColors(section, circleColor, titleColor){
+  section.querySelectorAll('.cell').forEach(cell=>{
+    if(cell.classList.contains('selected')){ cell.style.backgroundColor=circleColor; cell.style.color='#fff'; }
+    else { cell.style.backgroundColor=''; cell.style.color='#000'; }
+    cell.style.borderColor = circleColor;
+  });
+  section.querySelector('.title').style.color = titleColor;
+}
+
+function checkAllCompleted(section){
+  const cells = section.querySelectorAll('.cell'), btn = section.querySelector('.complete-action-btn');
+  if(!btn || btn.classList.contains('completed-state')) return;
+  const dl = section.dataset.deadline, expired = dl ? new Date(dl).getTime() < Date.now() : false;
+  const allDone = Array.from(cells).every(c=>!c.classList.contains('selected'));
+  if(expired){ btn.classList.remove('unlocked'); btn.innerText='已逾期'; return; }
+  if(allDone){ btn.classList.add('unlocked'); btn.innerText='🎁 領禮包'; }
+  else { btn.classList.remove('unlocked'); btn.innerText='完成'; }
+}
+
+function saveSectionsOrder(){ store.set('sectionsOrder', JSON.stringify([...$('mainContainer').querySelectorAll('.section')].map(s=>s.dataset.id))); }
+function loadSectionsOrder(){ const o=readJSON('sectionsOrder'); return Array.isArray(o)?o:[]; }
+
+let draggedSection = null;
+function addDragAndDrop(section){
+  section.draggable = true;
+  section.addEventListener('dragstart',e=>{ draggedSection=section; e.dataTransfer.effectAllowed='move'; section.classList.add('dragging'); });
+  section.addEventListener('dragend',()=>{ draggedSection=null; section.classList.remove('dragging'); saveSectionsOrder(); });
+  section.addEventListener('dragover',e=>{
+    e.preventDefault(); const c=$('mainContainer'), t=e.currentTarget;
+    if(!draggedSection || t===draggedSection || !t.classList.contains('section')) return;
+    const r=t.getBoundingClientRect();
+    if(e.clientY-r.top < r.height/2) c.insertBefore(draggedSection,t); else c.insertBefore(draggedSection,t.nextSibling);
+  });
+}
+
+function setupCountdown(section, id, target){
+  const box = section.querySelector('.countdown-container'), disp = box.querySelector('.countdown-time');
+  if(countdownIntervals[id]) clearInterval(countdownIntervals[id]);
+  if(!target){ disp.innerText='未設期限'; box.classList.remove('expired'); checkAllCompleted(section); return; }
+  const tt = new Date(target).getTime();
+  function upd(){
+    const d = tt - Date.now();
+    if(d < 0){ disp.innerText='已截止'; box.classList.add('expired'); clearInterval(countdownIntervals[id]); checkAllCompleted(section); return; }
+    box.classList.remove('expired');
+    const days=Math.floor(d/864e5), h=Math.floor(d%864e5/36e5), m=Math.floor(d%36e5/6e4), s=Math.floor(d%6e4/1e3);
+    disp.innerText = days>0 ? days+'天 '+h+'時' : h+'時 '+m+'分 '+s+'秒';
+  }
+  upd(); countdownIntervals[id] = setInterval(upd,1000);
+}
+
+function createSection(title='項目', data={}, created=null, savedColors=null, customId=null, targetDeadline=null, isCompleted=false){
+  const id = customId || ('section-'+(sectionCounter++));
+  const container = $('mainContainer'), section = document.createElement('div');
+  section.className='section'; section.dataset.id=id; section.dataset.deadline=targetDeadline||'';
+
+  const info = document.createElement('div'); info.className='info';
+  const now = created ? new Date(created) : new Date();   // 建立日期仍會存起來（匯出紀錄會用到），只是不再顯示在每個項目前面
+  const titleDiv = document.createElement('div'); titleDiv.className='title'; titleDiv.contentEditable=true; titleDiv.innerText=title;
+  titleDiv.addEventListener('input',()=>saveSection(section));
+
+  const controls = document.createElement('div');
+  controls.style.cssText='margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;flex-shrink:0';
+
+  const cd = document.createElement('div'); cd.className='countdown-container'; cd.innerHTML='⏳ <span class="countdown-time">載入中...</span>';
+  const setBtn = document.createElement('button'); setBtn.className='countdown-btn'; setBtn.innerText='期限';
+  setBtn.onclick = async ()=>{
+    const r = await askDeadline(section.dataset.deadline);
+    if(r === undefined) return;
+    section.dataset.deadline = r; setupCountdown(section,id,r); checkAllCompleted(section); saveSection(section);
+  };
+  cd.appendChild(setBtn);
+
+  const done = document.createElement('button'); done.className='complete-action-btn'; done.innerText='完成';
+  if(isCompleted){ done.classList.add('completed-state'); done.innerText='已領獎 ✔'; }
+  done.onclick = ()=>{
+    if(done.classList.contains('unlocked')){ currentActiveSectionId=id; openGiftModal(); }
+    else if(done.classList.contains('completed-state')) toast('此項目的獎勵已經領取過了喔！');
+  };
+  cd.appendChild(done); controls.appendChild(cd);
+
+  const mk = (txt,cls,fn)=>{ const b=document.createElement('button'); b.className=cls; b.innerText=txt; b.onclick=fn; controls.appendChild(b); return b; };
+  mk('全選','batch-btn',()=>{ section.querySelectorAll('.cell').forEach(c=>c.classList.add('selected')); setSectionColors(section,section.dataset.circleColor||'#000',section.dataset.titleColor||'#333'); checkAllCompleted(section); saveSection(section); });
+  mk('全消','batch-btn',()=>{ section.querySelectorAll('.cell').forEach(c=>c.classList.remove('selected')); setSectionColors(section,section.dataset.circleColor||'#000',section.dataset.titleColor||'#333'); checkAllCompleted(section); saveSection(section); });
+
+  [{n:'紅',c:'#e74c3c',t:'#b32b2b'},{n:'綠',c:'#28a745',t:'#1c6c31'},{n:'藍',c:'#007bff',t:'#004a9f'},{n:'黑',c:'#000000',t:'#333333'}].forEach(o=>{
+    const b=document.createElement('button'); b.textContent=o.n;
+    b.style.cssText='padding:3px 7px;font-size:12px;border-radius:4px;border:2px solid '+o.c+';background:rgba(255,255,255,.9);color:'+o.c+';font-weight:bold';
+    b.onclick=()=>{ section.dataset.circleColor=o.c; section.dataset.titleColor=o.t; setSectionColors(section,o.c,o.t); saveSection(section); };
+    controls.appendChild(b);
+  });
+  mk('刪除','remove-btn',async ()=>{
+    if(await askConfirm('確定要刪除這個項目？')){
+      if(countdownIntervals[id]) clearInterval(countdownIntervals[id]);
+      section.remove(); store.del(id); saveSectionsOrder(); updateGlobalTimestamp();
+    }
+  });
+
+  info.append(titleDiv,controls);
+  const grid = document.createElement('div'); grid.className='grid';
+  studentNumbers.forEach(num=>{
+    const cell = document.createElement('div'); cell.className='cell'; cell.innerText=num;
+    if(data[num]) cell.classList.add('selected');
+    cell.onclick=()=>{ cell.classList.toggle('selected'); setSectionColors(section,section.dataset.circleColor||'#000',section.dataset.titleColor||'#333'); checkAllCompleted(section); saveSection(section); };
+    grid.appendChild(cell);
+  });
+  section.append(info,grid); container.appendChild(section);
+
+  section.dataset.circleColor = (savedColors&&savedColors.circleColor)||'#000000';
+  section.dataset.titleColor = (savedColors&&savedColors.titleColor)||'#333333';
+  setSectionColors(section,section.dataset.circleColor,section.dataset.titleColor);
+  addDragAndDrop(section); setupCountdown(section,id,section.dataset.deadline); checkAllCompleted(section); saveSection(section,now);
+}
+
+function saveSection(section, createdDate=null){
+  const id = section.dataset.id, data = {};
+  section.querySelectorAll('.cell').forEach(c=>{ data[Number(c.innerText)] = c.classList.contains('selected'); });
+  const btn = section.querySelector('.complete-action-btn');
+  store.set(id, JSON.stringify({
+    title: section.querySelector('.title').innerText, data,
+    created: createdDate ? createdDate.toISOString() : (readJSON(id)||{}).created || new Date().toISOString(),
+    circleColor: section.dataset.circleColor||'#000000', titleColor: section.dataset.titleColor||'#333333',
+    deadline: section.dataset.deadline||'', isCompleted: btn ? btn.classList.contains('completed-state') : false
+  }));
+  updateGlobalTimestamp();
+}
+
+function loadSections(){
+  fixSectionCounter();
+  const order = loadSectionsOrder(); $('mainContainer').innerHTML='';
+  Object.keys(countdownIntervals).forEach(k=>clearInterval(countdownIntervals[k]));
+  const ids = order.length ? order : store.keys().filter(k=>k.startsWith('section-'));
+  ids.forEach(id=>{ const s=readJSON(id); if(s) createSection(s.title,s.data,s.created,{circleColor:s.circleColor,titleColor:s.titleColor},id,s.deadline,s.isCompleted); });
+  const lu = store.get('lastUpdate'); if(lu) $('lastUpdate').innerText='最後更新時間：'+lu;
+}
+function addSection(){ createSection(); saveSectionsOrder(); }
+async function clearAll(){
+  if(!(await askConfirm('是否清除所有資料？（魚缸裡的魚也會重置）'))) return;
+  Object.keys(countdownIntervals).forEach(k=>clearInterval(countdownIntervals[k]));
+  store.keys().forEach(k=>{ if(k.startsWith('section-')||['lastUpdate','sectionsOrder','fishesData','fishesDataV2'].includes(k)) store.del(k); });
+  $('mainContainer').innerHTML=''; $('lastUpdate').innerText='最後更新時間：尚未更新'; $('output').style.display='none'; sectionCounter=0;
+  fishes=[]; fishEls.forEach(el=>el.remove()); fishEls.clear(); loadFishes(); syncFishDom();
+}
+function exportData(){
+  let r='';
+  document.querySelectorAll('.section').forEach(sec=>{
+    const s = readJSON(sec.dataset.id)||{}, sel = Object.keys(s.data||{}).filter(k=>s.data[k]).map(Number).sort((a,b)=>a-b);
+    r += s.title+'（'+getDateLabel(s.created)+'）：'+(sel.join(', ')||'無')+'\n';
+  });
+  const o=$('output'); o.innerText=r.trim(); o.style.display = r.trim() ? 'block' : 'none';
+}
+
+/* ---------- 啟動 ---------- */
+loadSections(); loadFishes(); syncFishDom(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
