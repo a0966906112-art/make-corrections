@@ -46,11 +46,31 @@ button{font-family:inherit;cursor:pointer}
 .reef svg{display:block;overflow:visible;animation:sway 5s ease-in-out infinite alternate;transform-origin:bottom center}
 .weed{position:absolute;bottom:60px;border-radius:12px 12px 2px 2px;transform-origin:bottom center;animation:sway 3s ease-in-out infinite alternate;opacity:.85}
 @keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
-.fish{z-index:2;position:absolute;left:0;top:0;cursor:pointer;will-change:transform,opacity;pointer-events:auto}
+
+.fish{z-index:2;position:absolute;left:0;top:0;cursor:pointer;will-change:transform,opacity;pointer-events:auto;display:flex;flex-direction:column;align-items:center}
 .fish img{display:block;image-rendering:pixelated;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));transition:transform .1s}
 .fish:hover img{filter:drop-shadow(0 0 8px rgba(255,255,255,0.8)) drop-shadow(0 3px 3px rgba(0,0,0,.25));transform:scale(1.1)}
 .fish.epic img{filter:drop-shadow(0 0 6px #F2CF5B)}
 .fish.legend img{filter:drop-shadow(0 0 9px #F2808F)}
+
+/* 魚隻下方半透明座號與名稱標籤 */
+.fish-label{
+  margin-top:3px;
+  padding:1px 7px;
+  border-radius:999px;
+  background:rgba(10, 32, 56, 0.45);
+  color:rgba(255, 255, 255, 0.84);
+  font-size:12px;
+  font-weight:bold;
+  line-height:1.3;
+  white-space:nowrap;
+  pointer-events:none;
+  user-select:none;
+  text-shadow:0 1px 2px rgba(0, 0, 0, 0.65);
+  backdrop-filter:blur(2px);
+  display:none;
+}
+.fish-label.visible{display:inline-block}
 
 /* 關閉與魚互動時的樣式覆寫 */
 #aquarium.nointeract .fish{cursor:default}
@@ -112,7 +132,9 @@ h1{margin:0 0 12px;text-align:center;font-size:28px;color:#fff;text-shadow:0 2px
 .dlg-btns{display:flex;gap:8px;justify-content:center;margin-top:16px}
 .won-pic{display:flex;justify-content:center;align-items:center;min-height:130px;background:linear-gradient(#2a9bd0,#0b4a80);border-radius:12px;margin:8px 0}
 .won-pic img{image-rendering:pixelated}
-.manage{text-align:left;max-width:560px}
+
+/* 加寬魚種管理小視窗 */
+.manage{text-align:left;max-width:780px}
 .manage h2{color:#2f3542;text-align:center}
 .add-row{display:flex;gap:8px;margin:10px 0}
 .add-row select{flex:1;padding:8px;font-size:15px;border-radius:6px;border:1px solid #ccc;min-width:0}
@@ -122,10 +144,13 @@ h1{margin:0 0 12px;text-align:center;font-size:28px;color:#fff;text-shadow:0 2px
 .prev{height:70px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#2a9bd0,#0b4a80);border-radius:10px;margin-bottom:10px}
 .prev img{image-rendering:pixelated;max-height:60px;max-width:90%}
 table{width:100%;border-collapse:collapse}
-th,td{border:1px solid #dfe4ea;padding:6px;text-align:center;font-size:14px}
+th,td{border:1px solid #dfe4ea;padding:6px;text-align:center;font-size:14px;vertical-align:middle}
 th{background:#f1f2f6}
 td img{image-rendering:pixelated;max-height:34px;max-width:70px}
-.del{background:#ff4757;color:#fff;border:none;border-radius:4px;padding:4px 9px}
+.seat-select{padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px;background:#fff}
+.name-input{width:100%;min-width:96px;padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px}
+.show-check{width:16px;height:16px;cursor:pointer;vertical-align:middle}
+.del{background:#ff4757;color:#fff;border:none;border-radius:4px;padding:4px 9px;white-space:nowrap}
 
 /* ===== 圖鑑視窗 ===== */
 .dex-box{max-width:780px;text-align:left}
@@ -245,7 +270,20 @@ td img{image-rendering:pixelated;max-height:34px;max-width:70px}
     <span>📋 現有魚隻</span>
     <button class="btn red" style="font-size:13px;padding:4px 10px" onclick="resetDex()">🔄 重置圖鑑</button>
   </h3>
-  <table><thead><tr><th>樣式</th><th>種類</th><th>稀有度</th><th>操作</th></tr></thead><tbody id="fishTableBody"></tbody></table>
+  <table>
+    <thead>
+      <tr>
+        <th>樣式</th>
+        <th>種類</th>
+        <th>稀有度</th>
+        <th>座號</th>
+        <th>名稱</th>
+        <th>顯示</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="fishTableBody"></tbody>
+  </table>
   <div style="text-align:center;margin-top:14px"><button class="btn gray" onclick="$('manageModal').style.display='none'">關閉</button></div>
 </div></div>
 
@@ -615,8 +653,6 @@ function drawSquid(g, sp) {
   [-4, -2.6, -1.2, 0, 1.2, 2.6, 4].forEach((o, i) => { const len = (i === 1 || i === 5) ? W - 35 : 8; for (let k = 0; k < len; k++) { const x = 34 + k, y = cy + o + Math.sin(k * .6 + i) * 1.1 + o * k * .04; g.set(x, y, k % 3 === 0 ? C2 : dark(C1, .05), 2); } });
   g.eye = { x: 31, y: cy - 2, s: 3 };
 }
-
-/* ---------- 海龜繪製 ---------- */
 function drawTurtle(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   const cx = 20, cy = 14, rx = 11, ry = 7;
@@ -649,7 +685,6 @@ function drawTurtle(g, sp) {
   }
   g.eye = { x: 33, y: 12, s: 2 };
 }
-
 function drawJelly(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   const cx = 14, cy = 11, rx = 10, ry = 8;
@@ -671,7 +706,6 @@ function drawJelly(g, sp) {
     }
   });
 }
-
 function drawDolphin(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   const cx = 24, cy = 14, rx = 16, ry = 7;
@@ -692,7 +726,6 @@ function drawDolphin(g, sp) {
   }
   g.eye = { x: cx + 11, y: cy - 1, s: 2 };
 }
-
 function drawOctopus(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   const cx = 16, cy = 11, rx = 9, ry = 8;
@@ -715,7 +748,6 @@ function drawOctopus(g, sp) {
   g.eye = { x: cx + 4, y: cy + 2, s: 2 };
   g.eye2 = { x: cx - 1, y: cy + 2, s: 2 };
 }
-
 function drawCrab(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   for (let x = 4; x <= 20; x++) for (let y = 5; y <= 19; y++) {
@@ -732,7 +764,6 @@ function drawCrab(g, sp) {
   [18, 21, 24].forEach(lx => { g.set(lx, 20, C1, 2); g.set(lx + 1, 21, C1, 2); g.set(lx + 1, 22, C3, 2); });
   g.eye = { x: 22, y: 11, s: 2 };
 }
-
 function drawStar(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2);
   const cx = 14, cy = 14;
@@ -749,7 +780,6 @@ function drawStar(g, sp) {
   g.eye = { x: 12, y: 13, s: 1 };
   g.eye2 = { x: 16, y: 13, s: 1 };
 }
-
 function drawPenguin(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   const cx = 13, cy = 15, rx = 7, ry = 10;
@@ -766,7 +796,6 @@ function drawPenguin(g, sp) {
   for (let x = 11; x <= 17; x++) g.set(x, 25, C3, 2);
   g.eye = { x: 16, y: 8, s: 2 };
 }
-
 function drawSeal(g, sp) {
   const C1 = hex2rgb(sp.c1), C2 = hex2rgb(sp.c2), C3 = hex2rgb(sp.c3);
   const cx = 20, cy = 14, rx = 13, ry = 6.5;
@@ -1136,8 +1165,16 @@ function unlockSpecies(spId){
 let fishes = [];
 const fishEls = new Map();
 
+function formatFishLabel(f){
+  const name = (f.customName || '').trim();
+  const show = Boolean(f.showLabel);
+  if(!show || !name) return '';
+  const seat = f.seatNo ? f.seatNo + '號 ' : '';
+  return seat + name;
+}
+
 /* ---------- 魚缸與圖鑑試算表後台同步（訂正表不進後台） ---------- */
-const AQUARIUM_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwPaMW35PmP_OnQfpeX2XrNkDzfN5mo4r88hFkWLWvBFEdldq8GRS5uiyFkApe9htlb/exec';
+const AQUARIUM_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyGqEX8qBYGcRkIISqQLnzyp2oJXJvq3bdzs6oTXHoII7BKFxSqBn6gD4lGJOy4PECY/exec';
 
 function getSpeciesMaps(){
   const spNameMap = {};
@@ -1157,7 +1194,10 @@ async function syncAquariumToSheet(customAction = 'syncAquarium'){
     fishes: fishes.map(f=>({
       id: f.id,
       sp: f.sp,
-      sizeMult: f.sizeMult || sizeOfSpecies(SPECIES_BY_ID[f.sp])
+      sizeMult: f.sizeMult || sizeOfSpecies(SPECIES_BY_ID[f.sp]),
+      seatNo: f.seatNo || '',
+      customName: f.customName || '',
+      showLabel: Boolean(f.showLabel)
     })),
     unlockedIds: [...unlockedIds],
     spNameMap,
@@ -1205,6 +1245,9 @@ async function pullAquariumFromSheet(){
             id: f.id || (Date.now()+Math.random()),
             sp: f.sp,
             sizeMult,
+            seatNo: f.seatNo ? Number(f.seatNo) : '',
+            customName: typeof f.customName === 'string' ? f.customName : '',
+            showLabel: Boolean(f.showLabel),
             x: Math.random()*Math.max(50,W-w),
             y: isBottom ? Math.max(30, H - 72 - h) : (30 + Math.random()*Math.max(50, H - h - 120)),
             vx: (Math.random()<.5?-1:1)*normalSpeed,
@@ -1379,6 +1422,7 @@ function newFish(spId){
   unlockSpecies(spId);
   return {
     id: Date.now()+Math.random(), sp: spId, sizeMult,
+    seatNo: '', customName: '', showLabel: false,
     x: Math.random()*Math.max(50,innerWidth-w), y: startY,
     vx: (Math.random()<.5?-1:1)*normalSpeed,
     vy: isBottom ? 0 : isJelly ? ((Math.random()<.5?-1:1)*(.25+Math.random()*.2)) : ((Math.random()-.5)*.4),
@@ -1403,7 +1447,13 @@ function loadFishes(){
         sm = rollSizeMult(sp);
         migrated = true;
       }
-      return Object.assign({ normalSpeed: ns, z: panicState === 'hidden' ? 0 : 1, sizeMult: sm }, f, { sizeMult: sm, z: panicState === 'hidden' ? 0 : 1 });
+      return Object.assign({ normalSpeed: ns, z: panicState === 'hidden' ? 0 : 1, sizeMult: sm }, f, {
+        sizeMult: sm,
+        seatNo: f.seatNo ? Number(f.seatNo) : '',
+        customName: typeof f.customName === 'string' ? f.customName : '',
+        showLabel: Boolean(f.showLabel),
+        z: panicState === 'hidden' ? 0 : 1
+      });
     });
     fishes.forEach(f=>unlockSpecies(f.sp));
     if(migrated) saveFishes(false);
@@ -1413,8 +1463,25 @@ function loadFishes(){
   }
 }
 function saveFishes(shouldSync = true){
-  store.set('fishesDataV2', JSON.stringify(fishes.map(f=>({id:f.id,sp:f.sp,sizeMult:f.sizeMult,x:f.x,y:f.y,vx:f.vx,vy:f.vy,t:f.t,ph:f.ph}))));
+  store.set('fishesDataV2', JSON.stringify(fishes.map(f=>({
+    id:f.id, sp:f.sp, sizeMult:f.sizeMult,
+    seatNo:f.seatNo || '', customName:f.customName || '', showLabel:Boolean(f.showLabel),
+    x:f.x, y:f.y, vx:f.vx, vy:f.vy, t:f.t, ph:f.ph
+  }))));
   if(shouldSync) syncAquariumToSheet('syncAquarium');
+}
+
+function updateFishLabelDom(el, f){
+  const labelEl = el.querySelector('.fish-label');
+  if(!labelEl) return;
+  const text = formatFishLabel(f);
+  if(text){
+    labelEl.textContent = text;
+    labelEl.classList.add('visible');
+  } else {
+    labelEl.textContent = '';
+    labelEl.classList.remove('visible');
+  }
 }
 
 function syncFishDom(){
@@ -1427,7 +1494,7 @@ function syncFishDom(){
     let el = fishEls.get(f.id);
     if(!el){
       el = document.createElement('div'); el.className = 'fish '+sp.rarity;
-      el.innerHTML = '<img src="'+s.url+'" alt="'+sp.name+'" draggable="false">';
+      el.innerHTML = '<img src="'+s.url+'" alt="'+sp.name+'" draggable="false"><span class="fish-label"></span>';
       if(panicState === 'hidden'){
         el.style.pointerEvents = 'none';
         el.style.opacity = '0';
@@ -1459,12 +1526,14 @@ function syncFishDom(){
         }
         f.t = 140;
         burst(f.x + f.w/2, f.y + f.h/2, 10);
-        toast('🏃💨 嚇跑了一隻「' + sp.name + '」！');
+        const label = formatFishLabel(f);
+        toast('🏃💨 嚇跑了一隻「' + (label ? label + '（' + sp.name + '）' : sp.name) + '」！');
       };
 
       aquarium.appendChild(el); fishEls.set(f.id, el);
     }
-    const img = el.firstChild; img.style.width = f.w.toFixed(1)+'px'; img.style.height = f.h.toFixed(1)+'px';
+    const img = el.querySelector('img'); img.style.width = f.w.toFixed(1)+'px'; img.style.height = f.h.toFixed(1)+'px';
+    updateFishLabelDom(el, f);
   });
   $('fishCount').textContent = panicState === 'hidden' ? '躲起來了' : fishes.length;
 }
@@ -1485,6 +1554,7 @@ function tick(now){
     if(f.z == undefined) f.z = 1;
 
     const el = fishEls.get(f.id); if(!el) return;
+    const img = el.querySelector('img');
 
     if(panicState === 'fleeing'){
       f.x += f.vx * dt;
@@ -1493,7 +1563,7 @@ function tick(now){
       el.style.pointerEvents = 'none';
       el.style.opacity = Math.max(0, f.z).toFixed(2);
       el.style.transform = 'translate('+f.x.toFixed(1)+'px,'+f.y.toFixed(1)+'px) scale('+f.z.toFixed(3)+')';
-      el.firstChild.style.transform = f.vx < 0 ? 'scaleX(-1)' : 'none';
+      if(img) img.style.transform = f.vx < 0 ? 'scaleX(-1)' : 'none';
       return;
     }
 
@@ -1551,10 +1621,12 @@ function tick(now){
     const pulseScale = isJelly ? (1 + Math.sin(now/420 + f.ph)*0.06) : 1;
     el.style.transform = 'translate('+f.x.toFixed(1)+'px,'+(f.y+bob).toFixed(1)+'px) scale('+f.z.toFixed(3)+')';
 
-    if(isJelly || sp.shape === 'star'){
-      el.firstChild.style.transform = 'scale('+pulseScale.toFixed(2)+')';
-    } else {
-      el.firstChild.style.transform = f.vx < 0 ? 'scaleX(-1)' : 'none';
+    if(img){
+      if(isJelly || sp.shape === 'star'){
+        img.style.transform = 'scale('+pulseScale.toFixed(2)+')';
+      } else {
+        img.style.transform = f.vx < 0 ? 'scaleX(-1)' : 'none';
+      }
     }
   });
 
@@ -1645,14 +1717,52 @@ function addFishManual(){
   toast('已放入一隻「'+SPECIES_BY_ID[id].name+'」');
 }
 function deleteFish(id){ fishes = fishes.filter(f=>f.id!==id); saveFishes(); syncFishDom(); renderFishTable(); }
+
+function updateFishMeta(id, patch){
+  const f = fishes.find(item => String(item.id) === String(id));
+  if(!f) return;
+  Object.assign(f, patch);
+  saveFishes();
+  const el = fishEls.get(f.id);
+  if(el) updateFishLabelDom(el, f);
+}
+
+function escapeAttr(str){
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function renderFishTable(){
   const tb = $('fishTableBody');
-  if(!fishes.length){ tb.innerHTML = '<tr><td colspan="4" style="color:#888">目前沒有生物，快去新增一隻吧！</td></tr>'; return; }
+  if(!fishes.length){ tb.innerHTML = '<tr><td colspan="7" style="color:#888">目前沒有生物，快去新增一隻吧！</td></tr>'; return; }
+  const seatOptions = ['<option value="">—</option>']
+    .concat(Array.from({length:30}, (_,i)=>{
+      const n = i + 1;
+      return '<option value="'+n+'">'+n+'號</option>';
+    })).join('');
+
   tb.innerHTML = fishes.map(f=>{
     const sp=SPECIES_BY_ID[f.sp], r=RARITY[sp.rarity];
-    return '<tr><td><img src="'+spriteOf(sp).url+'" alt=""></td><td>'+pad(sp.no)+' '+sp.name+'</td><td style="color:'+r.hex+';font-weight:bold">'+r.name+'</td><td><button class="del" onclick="deleteFish('+f.id+')">移除</button></td></tr>';
+    const currentSeat = f.seatNo ? String(f.seatNo) : '';
+    const optionsWithSelected = seatOptions.replace(
+      'value="'+currentSeat+'"',
+      'value="'+currentSeat+'" selected'
+    );
+    return '<tr>' +
+      '<td><img src="'+spriteOf(sp).url+'" alt=""></td>' +
+      '<td>'+pad(sp.no)+' '+sp.name+'</td>' +
+      '<td style="color:'+r.hex+';font-weight:bold">'+r.name+'</td>' +
+      '<td><select class="seat-select" onchange="updateFishMeta(\''+f.id+'\',{seatNo:this.value?Number(this.value):\'\'})">'+optionsWithSelected+'</select></td>' +
+      '<td><input type="text" class="name-input" maxlength="20" placeholder="輸入名稱" value="'+escapeAttr(f.customName||'')+'" oninput="updateFishMeta(\''+f.id+'\',{customName:this.value})"></td>' +
+      '<td><input type="checkbox" class="show-check" '+(f.showLabel?'checked':'')+' onchange="updateFishMeta(\''+f.id+'\',{showLabel:this.checked})"></td>' +
+      '<td><button class="del" onclick="deleteFish('+f.id+')">移除</button></td>' +
+    '</tr>';
   }).join('');
 }
+
 const MANAGE_PW = '235711131719';
 $('openManage').onclick = async ()=>{
   const ask = dialog('<h3 style="margin:0 0 12px">🔒 請輸入管理密碼</h3><input type="password" id="pwIn" inputmode="numeric" autocomplete="off" style="font-size:20px;padding:8px 10px;width:100%;text-align:center;letter-spacing:3px;border:2px solid #ccd3dc;border-radius:8px">',
