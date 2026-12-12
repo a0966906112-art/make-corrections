@@ -141,6 +141,7 @@ h1{margin:0 0 12px;text-align:center;font-size:28px;color:#fff;text-shadow:0 2px
 .mh{margin:16px 0 6px;font-size:16px;color:#2f3542}
 .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mrow input[type=range]{width:130px;vertical-align:middle}
+.num-input{width:72px;padding:6px;font-size:15px;border-radius:6px;border:1px solid #ccc;text-align:center}
 .prev{height:70px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#2a9bd0,#0b4a80);border-radius:10px;margin-bottom:10px}
 .prev img{image-rendering:pixelated;max-height:60px;max-width:90%}
 table{width:100%;border-collapse:collapse}
@@ -191,7 +192,7 @@ td img{image-rendering:pixelated;max-height:34px;max-width:70px}
 
 <!-- 右上角工具列 -->
 <div class="toolbar">
-  <span>🐠 <span id="fishCount">0</span> 隻</span>
+  <span>🐠 <span id="fishCount">0</span><span id="fishUnit"> 隻</span></span>
   <button id="openDex">📖 圖鑑</button>
   <button id="togglePanel">👁 隱藏訂正表</button>
   <button id="openManage">🔒 魚種管理</button>
@@ -257,6 +258,13 @@ td img{image-rendering:pixelated;max-height:34px;max-width:70px}
     <label>訂正表透明度 <input type="range" id="glass" min="0" max="85" value="22"></label>
     <button class="btn" id="toggleFx">✨ 特效：開</button>
     <button class="btn" id="toggleInteract">👆 互動：開</button>
+  </div>
+
+  <h3 class="mh">🏃 受驚設定</h3>
+  <div class="mrow">
+    <label><input type="number" class="num-input" id="panicWindow" min="1" max="600"> 秒內</label>
+    <label>點 <input type="number" class="num-input" id="panicClicks" min="1" max="100"> 次會跑走</label>
+    <label>消失 <input type="number" class="num-input" id="panicHide" min="1" max="3600"> 秒</label>
   </div>
 
   <h3 class="mh">🐠 放入魚缸</h3>
@@ -1268,8 +1276,13 @@ async function pullAquariumFromSheet(){
 }
 
 /* ---------- 魚群集體受驚嚇機制（含跨重新整理持久化） ---------- */
-const CLICK_WINDOW_MS = 30000;
-const PANIC_CLICK_THRESHOLD = 5;
+// 受驚設定：可在「魚種管理」修改，存在這台電腦
+function readSetting(key, def, min, max){
+  const n = Math.round(Number(store.get(key) || def));
+  return Number.isFinite(n) ? clamp(n, min, max) : def;
+}
+let CLICK_WINDOW_MS = readSetting('panicWindowSec', 30, 1, 600) * 1000;
+let PANIC_CLICK_THRESHOLD = readSetting('panicClicks', 5, 1, 100);
 
 function loadClickTimestamps(){
   const saved = readJSON('fishClickTimestamps');
@@ -1288,14 +1301,46 @@ function clearClickTimestamps(){
 
 let panicState = 'normal';
 let panicTimer = null;
+let panicUntilMs = 0;
+
+// 右上角：平常顯示魚的數量，躲藏時顯示回來倒數
+function renderCount(){
+  const hidden = panicState === 'hidden';
+  let text = String(fishes.length);
+  if(hidden){
+    const sec = Math.max(0, Math.ceil((panicUntilMs - Date.now()) / 1000));
+    const m = Math.floor(sec / 60);
+    text = '魚 ' + (m ? m + ' 分 ' : '') + (sec % 60) + ' 秒後回來';
+  }
+  $('fishCount').textContent = text;
+  $('fishUnit').style.display = hidden ? 'none' : '';
+}
+setInterval(() => { if(panicState === 'hidden') renderCount(); }, 250);
 const FLEE_DURATION_MS = 1500;
-const HIDE_DURATION_MS = 120* 1000;
+let HIDE_DURATION_MS = readSetting('panicHideSec', 120, 1, 3600) * 1000;
+
+function bindSetting(id, key, current, min, max, apply){
+  const input = $(id);
+  input.value = current;
+  input.onchange = () => {
+    const n = input.value === '' ? current : clamp(Math.round(Number(input.value)), min, max);
+    current = input.value = n;
+    store.set(key, String(n));
+    apply(n);
+    toast('受驚設定已儲存');
+  };
+}
+bindSetting('panicWindow', 'panicWindowSec', CLICK_WINDOW_MS / 1000, 1, 600, n => CLICK_WINDOW_MS = n * 1000);
+bindSetting('panicClicks', 'panicClicks', PANIC_CLICK_THRESHOLD, 1, 100, n => PANIC_CLICK_THRESHOLD = n);
+bindSetting('panicHide', 'panicHideSec', HIDE_DURATION_MS / 1000, 1, 3600, n => HIDE_DURATION_MS = n * 1000);
 
 function clearPanicStorage(){
   store.del('panicUntil');
 }
 
 function scheduleReturnAt(untilMs){
+  panicUntilMs = untilMs;
+  renderCount();
   clearTimeout(panicTimer);
   const remain = untilMs - Date.now();
   if(remain <= 0){
@@ -1321,7 +1366,7 @@ function initPanicStateOnLoad(){
   const untilMs = raw ? Number(raw) : 0;
   if(untilMs > Date.now()){
     panicState = 'hidden';
-    $('fishCount').textContent = '躲起來了';
+    renderCount();
     scheduleReturnAt(untilMs);
   } else {
     clearPanicStorage();
@@ -1353,7 +1398,7 @@ function setFishInteract(on){
       });
     }
     panicState = 'normal';
-    $('fishCount').textContent = fishes.length;
+    renderCount();
   }
 }
 $('toggleInteract').onclick = () => setFishInteract(!fishInteractOn);
@@ -1385,7 +1430,7 @@ function triggerMassPanic(){
   clearTimeout(panicTimer);
   panicTimer = setTimeout(() => {
     panicState = 'hidden';
-    $('fishCount').textContent = '躲起來了';
+    renderCount();
     scheduleReturnAt(untilMs);
   }, FLEE_DURATION_MS);
 }
@@ -1394,6 +1439,7 @@ function returnFromPanic(){
   if(panicState !== 'hidden') return;
   clearPanicStorage();
   panicState = 'returning';
+  renderCount();
   toast('🐠 魚群確認安全，慢慢從深處游回來囉！');
   const W = innerWidth, H = innerHeight;
   fishes.forEach(f => {
@@ -1538,7 +1584,7 @@ function syncFishDom(){
     const img = el.querySelector('img'); img.style.width = f.w.toFixed(1)+'px'; img.style.height = f.h.toFixed(1)+'px';
     updateFishLabelDom(el, f);
   });
-  $('fishCount').textContent = panicState === 'hidden' ? '躲起來了' : fishes.length;
+  renderCount();
 }
 
 let last = performance.now();
@@ -1638,7 +1684,7 @@ if(f.t <= 0){
 
   if(panicState === 'returning' && allReturned){
     panicState = 'normal';
-    $('fishCount').textContent = fishes.length;
+    renderCount();
   }
 
   requestAnimationFrame(tick);
