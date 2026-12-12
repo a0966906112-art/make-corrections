@@ -1174,7 +1174,7 @@ function formatFishLabel(f){
 }
 
 /* ---------- 魚缸與圖鑑試算表後台同步（訂正表不進後台） ---------- */
-const AQUARIUM_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyGqEX8qBYGcRkIISqQLnzyp2oJXJvq3bdzs6oTXHoII7BKFxSqBn6gD4lGJOy4PECY/exec';
+const AQUARIUM_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxQQWO3GJQEMUyylC7wa4tdvOVHHxz9QzioAaWcBm2QFI6dK7ZQwvAkNEcqqBhob7HA/exec';
 
 function getSpeciesMaps(){
   const spNameMap = {};
@@ -1289,7 +1289,7 @@ function clearClickTimestamps(){
 let panicState = 'normal';
 let panicTimer = null;
 const FLEE_DURATION_MS = 1500;
-const HIDE_DURATION_MS = 120 * 1000;
+const HIDE_DURATION_MS = 120* 1000;
 
 function clearPanicStorage(){
   store.del('panicUntil');
@@ -1399,16 +1399,17 @@ function returnFromPanic(){
   fishes.forEach(f => {
     const sp = SPECIES_BY_ID[f.sp];
     const isBottom = ['crab', 'star'].includes(sp.shape);
+    const isJelly = sp.shape === 'jelly';
     f.x = Math.random() * Math.max(50, W - (f.w || 60));
     f.y = isBottom
       ? Math.max(30, H - 72 - (f.h || 40))
       : (30 + Math.random() * Math.max(50, H - (f.h || 40) - 120));
     f.vx = (Math.random() < 0.5 ? -1 : 1) * (f.normalSpeed || 0.7);
-    f.vy = isBottom ? 0 : (Math.random() - 0.5) * 0.4;
+    f.vy = isBottom ? 0 : isJelly ? ((Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.2)) : ((Math.random() - 0.5) * 0.4);
+    f.t = 120 + Math.random() * 240;
     f.z = 0.05;
   });
 }
-
 function newFish(spId){
   const sp = SPECIES_BY_ID[spId], s = spriteOf(sp), sc = SCALE();
   const sizeMult = rollSizeMult(sp);
@@ -1504,6 +1505,8 @@ function syncFishDom(){
         if(!fishInteractOn) return;
         e.stopPropagation();
         if(panicState !== 'normal') return;
+        // 從後台讀取後魚的資料會換新，點擊時要抓目前這一筆
+        f = fishes.find(item => item.id === f.id) || f;
 
         const now = Date.now();
         const timestamps = loadClickTimestamps();
@@ -1584,10 +1587,13 @@ function tick(now){
       el.style.opacity = '1';
     }
 
-    if(f.t <= 0){
+if(f.t <= 0){
       const currentSpeed = Math.abs(f.vx);
       if(currentSpeed > f.normalSpeed * 1.1){
         f.vx += (f.vx > 0 ? -1 : 1) * 0.04 * dt;
+      }
+      if(!isBottom && Math.abs(f.vy) > 0.45){
+        f.vy *= Math.pow(0.95, dt);
       }
     }
 
@@ -1716,7 +1722,7 @@ function addFishManual(){
   renderFishTable();
   toast('已放入一隻「'+SPECIES_BY_ID[id].name+'」');
 }
-function deleteFish(id){ fishes = fishes.filter(f=>f.id!==id); saveFishes(); syncFishDom(); renderFishTable(); }
+function deleteFish(id){ fishes = fishes.filter(f=>String(f.id)!==String(id)); saveFishes(); syncFishDom(); renderFishTable(); }
 
 function updateFishMeta(id, patch){
   const f = fishes.find(item => String(item.id) === String(id));
