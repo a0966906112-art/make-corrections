@@ -258,6 +258,7 @@ td img{image-rendering:pixelated;max-height:34px;max-width:70px}
     <label>訂正表透明度 <input type="range" id="glass" min="0" max="85" value="22"></label>
     <button class="btn" id="toggleFx">✨ 特效：開</button>
     <button class="btn" id="toggleInteract">👆 互動：開</button>
+    <button class="btn" id="toggleHat">🎅 聖誕帽：開</button>
   </div>
 
   <h3 class="mh">🏃 受驚設定</h3>
@@ -825,6 +826,41 @@ function drawSeal(g, sp) {
   g.eye = { x: 33, y: 10, s: 2 };
 }
 
+/* ---------- 聖誕帽（期間限定，可在魚種管理關閉） ---------- */
+const HAT_PIXELS = [
+  '....rrr....',
+  '..rrrrhr...',
+  '.rr.drrhr..',
+  'ww..drrrrr.',
+  'www.drrrrr.',
+  '.wwwwwwwwww',
+  '.sssssssss.'
+];
+const HAT_COLORS = { r: [220, 38, 48], h: [255, 92, 92], d: [160, 20, 36], w: [255, 255, 255], s: [198, 214, 232] };
+function drawSantaHat(g, out) {
+  const M = g.M, GW = g.W;
+  // 找頭的位置：有眼睛就放在眼睛上方，沒有眼睛（水母）就放在身體中央上方
+  const e = g.eye;
+  const hx = e ? (g.eye2 ? (e.x + g.eye2.x) / 2 : e.x - 1) : g.bW / 2;
+  const startY = e ? Math.min(e.y, g.eye2 ? g.eye2.y : e.y) : g.bH / 2 - 3;
+  const X = Math.round(hx) + M;
+  let top = Math.floor(startY) + M;
+  while (top > 0 && g.c[(top - 1) * GW + X]) top--;
+  // 帽緣蓋住頭頂 1 格，但不能蓋到眼睛
+  let bottom = top + 1;
+  if (e) bottom = Math.min(bottom, Math.round(startY - e.s / 2) + M - 1);
+  const left = X - 5, y0 = bottom - HAT_PIXELS.length + 1, cells = [];
+  HAT_PIXELS.forEach((row, j) => [...row].forEach((ch, i) => {
+    if (ch !== '.') cells.push([left + i - M, y0 + j - M, HAT_COLORS[ch]]);
+  }));
+  cells.forEach(([x, y, col]) => g.set(x, y, col, 5));
+  // 帽子外框
+  cells.forEach(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => {
+    const nx = x + a + M, ny = y + b + M;
+    if (nx >= 0 && ny >= 0 && nx < g.W && ny < g.H && !g.c[ny * GW + nx]) out[ny * GW + nx] = [92, 16, 28];
+  }));
+}
+
 function renderSprite(sp, p) {
   const shape = sp.shape;
   const W = p.w || (
@@ -871,6 +907,7 @@ function renderSprite(sp, p) {
     if (s >= 2) g.set(x0, y0, [255, 255, 255], 4);
   };
   drawEye(g.eye); drawEye(g.eye2);
+  if (hatOn) drawSantaHat(g, out);
 
   let x0 = GW, y0 = GH, x1 = -1, y1 = -1;
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (g.c[y * GW + x] || out[y * GW + x]) {
@@ -904,6 +941,7 @@ const store = {
   del(k){ try { localStorage.removeItem(k); } catch(e){} },
   keys(){ try { return Object.keys(localStorage); } catch(e){ return []; } }
 };
+let hatOn = store.get('hatOn') !== '0';   // 聖誕帽預設開啟
 const readJSON = k => { try { return JSON.parse(store.get(k)); } catch(e){ return null; } };
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>t.style.display='none',2200); }
@@ -1104,6 +1142,17 @@ function setFx(on){
   else setTimeout(silhouette, 400);
 }
 $('toggleFx').onclick = ()=>setFx(!fxOn);
+
+function setHat(on){
+  hatOn = on; store.set('hatOn', on ? '1' : '0');
+  $('toggleHat').textContent = '🎅 聖誕帽：' + (on ? '開' : '關');
+  Object.keys(PXS).forEach(k => delete PXS[k]);   // 清掉舊圖，重新繪製
+  syncFishDom(); renderFishTable(); showPreview(); renderDex();
+  fxBack.querySelectorAll('.sil').forEach(e => e.remove());
+  if(fxOn) setTimeout(silhouette, 400);
+}
+$('toggleHat').onclick = ()=>setHat(!hatOn);
+$('toggleHat').textContent = '🎅 聖誕帽：' + (hatOn ? '開' : '關');
 rerollSources(); setInterval(rerollSources, 25000); setInterval(emitBubbles, 320); setTimeout(silhouette, 900); schedSil(); setFx(fxOn);
 
 // 全螢幕點擊水波紋
@@ -1581,7 +1630,7 @@ function syncFishDom(){
 
       aquarium.appendChild(el); fishEls.set(f.id, el);
     }
-    const img = el.querySelector('img'); img.style.width = f.w.toFixed(1)+'px'; img.style.height = f.h.toFixed(1)+'px';
+    const img = el.querySelector('img'); if(img.getAttribute('src') !== s.url) img.src = s.url; img.style.width = f.w.toFixed(1)+'px'; img.style.height = f.h.toFixed(1)+'px';
     updateFishLabelDom(el, f);
   });
   renderCount();
